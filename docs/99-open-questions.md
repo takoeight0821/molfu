@@ -65,61 +65,56 @@ without buying anything in a pure language. See `docs/03-codata.md` §3.5 and
 
 ## Q5. Evaluation order
 
-The Verse calculus does not formalize a strategy. v0 states outermost, left to
-right, but the interaction with choice duplication and with codata observation
-is not worked out.
-
-- *Current position*: stated, not proved.
-- *What would resolve it*: a small-step strategy with a progress and
-  determinism proof, or a cost model that shows the strategy is reasonable.
+**Resolved as a design choice: fair outermost, left to right.** The reduction
+relation is deterministic (Q4), so the strategy is deterministic once the order
+of choice branches is fixed. Choices are ordered left to right; `one` takes the
+first value, `all` reifies every branch, and an observation is a `split`
+consumer that takes the first value. Because molfu is pure (Q2), choice
+duplication is just nondeterminism; there is no effect to duplicate. Progress is
+not claimed: the calculus is untyped and can diverge or get stuck. Fairness for
+recursive codata is stated as an assumption. The remaining obligation is a
+small-step proof or a cost model, which is M4 work, not a design question. See
+`docs/03-codata.md` §3.8.
 
 ## Q6. Display names as the source handle
 
-v0 uses display names as the source handle and erases them from the ABI. An
-alternative is to make definitions anonymous and reference them by structural
-anchor.
-
-- *Current position*: display names are handles and metadata.
-- *What would resolve it*: measuring whether display-name renaming is a
-  frequent source edit. If it is, anonymous definitions with anchors may be
-  worth the complexity.
+**Resolved: keep display names as the source handle.** Display names are
+human-chosen metadata; they are erased from the ABI. The alternative —
+anonymous definitions referenced by structural anchor — would make source
+unreadable and would duplicate the machine name's job in the editor. The
+empirical question (is renaming frequent?) is a usability measurement, not a
+blocker: renaming a display name never changes the ABI, which is the point. The
+measurement is deferred; the design choice is made. See `docs/04-names.md` §4.1.
 
 ## Q7. Name length
 
-Six syllables plus a final consonant is about 42.5 bits. That is comfortable
-for 10^5 definitions but not for 10^7.
-
-- *Current position*: fixed length, spec constant.
-- *What would resolve it*: measuring the definition count distribution of real
-  modules. If modules are small, the length can shrink; if large, it must grow.
+**Resolved as a design choice: six syllables default, per-module length.** The
+default is about 42.5 bits, comfortable for 10^5 definitions. A module can raise
+the length; truncation collisions are errors resolved by tags or a longer name.
+The definition-count distribution of real modules is a measurement for later; the
+design does not depend on it. See `docs/04-names.md` §4.8 and §4.9.
 
 ## Q8. Place structure and argument order
 
-Lojban's gismu have fixed place structures, and Lojban's own documentation says
-they change. molfu uses explicit argument lists and does not adopt Lojban's
+**Resolved: explicit argument lists only.** Lojban's gismu have fixed place
+structures, and Lojban's own documentation says they change. molfu does not adopt
 place tags (`fa`, `fe`, `fi`, `fo`, `fu`) or `be`/`bei` partial application.
-
-- *Current position*: explicit arguments only.
-- *What would resolve it*: a library that needs named places, or a readability
-  argument for place tags.
+Explicit arguments are unambiguous and do not depend on an unstable place
+structure. A library that needs named places can encode them as a record type.
 
 ## Q9. Prelude vocabulary
 
-The prelude is hand-written and fixed by spec. Its words are coined, not
-borrowed from Lojban, because Lojban's places are unstable.
-
-- *Current position*: small, closed, coined.
-- *What would resolve it*: deciding whether the prelude should be written in
-  molfu itself (self-hosting) or stay as primitive functions.
+**Resolved: the prelude stays small, closed, and coined in v0.** The words are
+coined, not borrowed from Lojban, because Lojban's places are unstable. The
+prelude is a small set of primitive functions; writing it in molfu itself
+(self-hosting) is a later milestone. The vocabulary is already stable, so
+self-hosting does not change the words.
 
 ## Q10. Effects
 
-molfu has no mutable state (Q2). The Verse calculus leaves effects open and
-notes that they must be transactional. molfu's choice duplication makes effects
-hard: a choice inside an effect would duplicate the effect.
-
-- *Current position*: pure. Q2 closed the mutable-state branch; what remains is
-  whether I/O or exceptions are added at all.
-- *What would resolve it*: a design for transactional effects on top of the
-  choice structure, or a decision to keep the language pure. The state branch is
-  already closed.
+**Resolved: the language stays pure.** The mutable-state branch is closed (Q2).
+I/O and exceptions are also out of scope: without state there is no store to
+mutate, and the choice structure makes transactional effects hard. The design
+does not add effects. If effects are ever added, `split` is the primitive to
+control ordering (paper §5.3), but that is not a v0 goal. See
+`docs/00-overview.md` N3.

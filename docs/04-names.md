@@ -18,7 +18,12 @@ molfu has two naming layers, and they are deliberately separate.
 
 The source is therefore written in Lojban-shaped words, and the compiled
 artifact is written in *different* Lojban-shaped words. The mapping between them
-is the manifest (§4.7).
+is the manifest (§4.12).
+
+The alternative — anonymous definitions referenced by a structural anchor — is
+rejected. It would make the source unreadable and would duplicate the machine
+name's job in the editor. Display names are the human handle; the machine name
+is the ABI handle.
 
 ## 4.2 Why compute names
 

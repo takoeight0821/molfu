@@ -217,9 +217,14 @@ that "fair outermost evaluation should normalize". molfu v0 chooses:
   value.
 - **No reduction under a lambda**, except as needed to reach a head value.
 
-This is a choice, not a theorem. It is stated so that the implementation has a
-fixed target. Fairness for recursive codata is not proved in v0; a stream whose
-observation diverges will diverge.
+The interaction with choice duplication and codata observation is settled by the
+boundaries: choices are ordered left to right and consumed at `one`, `all`, and
+`split`; an observation is a `split` consumer. Because molfu is pure, choice
+duplication is just nondeterminism; there is no effect to duplicate. Progress is
+not claimed: the calculus is untyped and can diverge or get stuck. Fairness for
+recursive codata is stated as an assumption, not proved; a stream whose
+observation diverges will diverge. The remaining obligation is a small-step
+proof or a cost model, which is M4 work.
 
 ## 3.9 Worked example
 
