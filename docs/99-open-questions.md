@@ -243,11 +243,11 @@ which is only well defined if no two fields of one interface share a type:
 
 > an interface may not declare two fields of the same type.
 
-With that rule, a field's identity is `(interface, type)`, its name is derived
-like any other (`docs/04-names.md` §4.10), and an observation is a *check*
-rather than a lookup: the handle in field position must resolve to the derived
-name. So the handles in `# kansa = 0` and in `kad kansa` are checked exactly
-the same way as binding handles.
+With that rule a field's name is derived like any other
+(`docs/04-names.md` §4.10), and an observation is a *check* rather than a
+lookup: the handle in field position must resolve to the derived name. So the
+handles in `# kansa = 0` and in `kad kansa` are checked exactly the same way as
+binding handles. Which type of identity a field has is Q15.
 
 The cost is real and is accepted: the canonical source is unreadable, because
 every identifier is a derived word. The source a human edits is the handle
@@ -290,6 +290,47 @@ parts molfu changes, and why:
 Item 3 is stronger than the draft's: the default digest is one syllable (three
 syllables per name), so a name grows only when its structural class is crowded.
 
-`namegen = 2` implements items 1–3; item 4 was already true of `namegen = 1`;
-item 5 is vacuous. The certificate is the manifest of `docs/04-names.md` §4.14,
-and `check`/`resolve` are §4.13 (M3.5).
+`namegen = 3` implements items 1–3 and the field labels; item 4 was already true
+of `namegen = 1`; item 5 is vacuous. The certificate is the manifest of
+`docs/04-names.md` §4.14, and `check`/`resolve` are §4.13.
+
+## Q15. What identifies a field?
+
+**Resolved: its type alone, not `(interface, type)`.**
+
+A field label is `H(type, with names resolved)`. Deriving it from the pair
+`(interface, type)` was the first design, and it is wrong for v0, because an
+observation does not carry a type: `kad kansa` says "project the label `kansa`",
+and there is nothing in the syntax that says which interface `kad` belongs to.
+A label derived from an interface would therefore be uncheckable without the
+type checker that M4 has not written yet — the checker would have to guess
+which interface to use.
+
+Deriving from the type alone gives three properties that matter:
+
+1. **One label, one type.** `kansa: nili` is the same label in every interface
+   that declares it, so labels compose like record labels.
+2. **Locality for fields.** Adding or removing an interface never renames a
+   field somewhere else. `(interface, type)` would rename every `kansa: nili`
+   in the module as soon as the interface around one of them changed.
+3. **A field is a check.** Whether a word in field position is right depends on
+   the declared type only.
+
+The price is that two unrelated concepts with the same type share a label. In
+an untyped v0 that costs nothing (the observation means "this label", and M4
+will type it); with types it is the usual record-label semantics, and
+disambiguation, if ever wanted, belongs to M4's type-directed resolution, not to
+the name.
+
+Three rules make this well defined, and all are checked
+(`docs/04-names.md` §4.10):
+
+- **F1** a field handle has one type in the module;
+- **F2** an interface may not declare two fields of the same type;
+- **F3** a field type may name only an interface, so an interface never depends
+  on a definition — which is what lets interfaces be named before anything
+  observes a field;
+- **F4** an observed field must be declared, or be a prelude accessor. This is
+  the one place where the "no reserved words, no external vocabulary" stance
+  bends: the prelude accessors are fixed external text, exactly like an
+  undeclared type name.

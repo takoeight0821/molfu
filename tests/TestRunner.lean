@@ -7,6 +7,7 @@ Run with `lake test`.
 import Molfu
 import tests.NamesTest
 import tests.ElabTest
+import tests.ResolveTest
 
 open Molfu
 
@@ -137,6 +138,7 @@ def tests : List (String × Bool) :=
       |> (fun hasAnnot => not hasAnnot)
       | .error _ => false) ]
   ++ Molfu.Tests.namesTests ++ Molfu.Tests.elabTests
+  ++ Molfu.Tests.resolveTests
 
 def main : IO UInt32 := do
   let mut total := 0

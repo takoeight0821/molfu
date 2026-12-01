@@ -9,8 +9,9 @@ here are our own, chosen for convenience. A word's spelling decides one thing
 only: whether it is a **field** (observed) or a **term** (bound).
 
 Status: **specification draft (v0)**, with M1 (words, lexer, parser, printer),
-M2 (namegen, now with morphological encoding), and M3 (elaboration to the core
-calculus) implemented in Lean 4.
+M2 (namegen, now with morphological encoding), M3 (elaboration to the core
+calculus), and M3.5 (`check` / `resolve`, derived field names) implemented in
+Lean 4.
 `docs/` is the normative spec and is subject to change. Type checking and
 evaluation are next.
 
@@ -27,13 +28,14 @@ evaluation are next.
    fields. A codata literal is an expression: `{ # kansa = 0 ; # resta = # }`.
    Data is what you can unify; codata is what you can only observe.
 3. **Mechanical identifiers.** Every binding and every field gets an identifier
-   computed from its content — its AST, its call graph, its type, and, for a
-   field, its position in its interface. The spelling is morphological, not
-   arbitrary: `root + affix + digest + terminator`, where the root says the kind
-   and the recursion, the affix says the arity and the branching, and the digest
-   commits to everything else. The words a programmer types are **handles**:
-   `molfu check` reports the name each one should have been, and `molfu resolve`
-   prints the canonical module.
+   computed from its content — its AST and call graph for a definition, its
+   type for a field. The spelling is morphological, not arbitrary:
+   `root + affix + digest + terminator`, where the root says the kind and the
+   recursion, the affix says the arity and the branching, and the digest commits
+   to everything else. A field name is `xi + digest + C1 C2 V`, derived from its
+   type alone, so a label means the same thing in every interface. The words a
+   programmer types are **handles**: `molfu check` reports the name each one
+   should have been, and `molfu resolve` prints the canonical module.
 
 ## Reading order
 
@@ -43,7 +45,7 @@ evaluation are next.
 | `docs/01-words.md` | alphabet, word shapes, lexing, bit budget |
 | `docs/02-core.md` | the Verse core and its molfu syntax |
 | `docs/03-codata.md` | data vs codata, copatterns, observation |
-| `docs/04-names.md` | the name ABI (namegen 2): handles, morphology, fields |
+| `docs/04-names.md` | the name ABI (namegen 3): handles, morphology, fields |
 | `docs/05-grammar.md` | EBNF |
 | `docs/99-open-questions.md` | design questions and their resolutions |
 
@@ -63,7 +65,7 @@ tests/      the checks run by `lake test`
 examples/   sample programs (`stream`, `nats`, `types`)
 ```
 
-Three milestones are built. **M1** is words, lexing, parsing, and printing.
+Four milestones are built. **M1** is words, lexing, parsing, and printing.
 **M2** is namegen: the mechanical identifier pipeline of `docs/04-names.md`,
 including a hand-written SHA-256. M2 needs no type checker, so it could settle
 the design's riskiest question before typing existed: renaming a word may not
@@ -72,7 +74,10 @@ callers. **M3** is elaboration: surface syntax is lowered to the core calculus
 (`Molfu/Core.lean`), a codata literal becoming a fixpoint. M3 also runs the
 checks that need no types — name resolution, `#` scoping, clause heads,
 duplicate clauses — and deliberately stops there: v0 annotations are kept but
-not checked (`docs/00-overview.md` N4, `docs/03-codata.md` §3.7).
+not checked (`docs/00-overview.md` N4, `docs/03-codata.md` §3.7). **M3.5** is
+the name layer's other half: field labels are derived from their types, an
+observed field has to be declared, and `molfu check` / `molfu resolve` are the
+bridge from handles to names.
 
 ## Building
 
@@ -80,8 +85,8 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 154 checks: words, lexing, parsing, round trips,
-                # namegen (morphology), elaboration, types
+lake test       # 171 checks: words, lexing, parsing, round trips,
+                # namegen (morphology, fields), elaboration, check/resolve
 
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
@@ -90,6 +95,8 @@ lake exe molfu pretty examples/nats.molfu
 lake exe molfu core examples/nats.molfu        # the elaborated core module
 lake exe molfu pretty examples/types.molfu     # annotations and arrow types
 lake exe molfu names examples/nats.molfu       # the name manifest
+lake exe molfu check examples/stream.molfu     # every handle, and its name
+lake exe molfu resolve examples/stream.molfu   # the canonical module
 lake exe molfu diff a.molfu b.molfu            # which machine names moved
 ```
 
@@ -105,9 +112,11 @@ lake exe molfu diff a.molfu b.molfu            # which machine names moved
 | `Molfu/Sha256.lean` | hand-written SHA-256 |
 | `Molfu/Core.lean` | the core calculus: the elaborated program |
 | `Molfu/Elab.lean` | surface syntax → core, with the checks of §3.7 |
+| `Molfu/Resolve.lean` | `check` and `resolve`: handles → names |
 | `tests/TestRunner.lean` | the checks |
 | `tests/NamesTest.lean` | the namegen stability properties |
 | `tests/ElabTest.lean` | elaboration: shapes, checks, core round trips |
+| `tests/ResolveTest.lean` | field labels, the field rules, `check`/`resolve` |
 
 ## Naming
 

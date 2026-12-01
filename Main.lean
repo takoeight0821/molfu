@@ -6,6 +6,9 @@ A small command line front end.
   molfu pretty <file>            print the module back as source
   molfu core <file>              print the elaborated core module
   molfu names <file>             print `molfu.names.json` for the module
+  molfu check <file>             print the name every handle should be, and fail
+                                 when the module is not canonical
+  molfu resolve <file>           print the canonical module
   molfu diff <before> <after>    report how machine names move between two
                                  versions of a module
 -/
@@ -15,11 +18,12 @@ import Molfu.Pretty
 import Molfu.Names
 import Molfu.Core
 import Molfu.Elab
+import Molfu.Resolve
 
 open Molfu
 
 def usage : String :=
-  "usage: molfu <tokens|ast|pretty|core|names> <file>\n       molfu diff <before> <after>"
+  "usage: molfu <tokens|ast|pretty|core|names|check|resolve> <file>\n       molfu diff <before> <after>"
 
 /-- Read a file. -/
 def readSource (path : String) : IO String := IO.FS.readFile path
@@ -99,6 +103,24 @@ def main (args : List String) : IO UInt32 := do
           | .error msg => fail path msg
           | .ok p => do
               IO.println (Core.Program.render p)
+              pure 0
+      | "check" =>
+          -- The full check: elaboration (names resolve, `#` is scoped, clauses
+          -- are well formed) and then the name layer (fields are declared,
+          -- labels derive, every handle is already its name).
+          match Elab.runSource src with
+          | .error msg => fail path msg
+          | .ok _ =>
+              match Resolve.run src with
+              | .error msg => fail path msg
+              | .ok o => do
+                  IO.println o.report
+                  pure (if o.canonical then 0 else 1)
+      | "resolve" =>
+          match Resolve.run src with
+          | .error msg => fail path msg
+          | .ok o => do
+              IO.println (Module.render o.module)
               pure 0
       | "names" =>
           match Names.runSource src with

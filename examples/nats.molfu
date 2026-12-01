@@ -7,6 +7,11 @@ surema { kansa: nili, resta: surema } .
 -- refers to the stream itself. Nothing is built until a field is observed.
 nat : surema = { # kansa = 0 ; # resta = # } .
 
+-- A callable object: one field, whose value is a function. Every field has to be
+-- declared by some interface, because a field name is derived from its type and
+-- there is nowhere else for it to come from.
+sorpan { panva: nili -> surema } .
+
 -- A stream generator. There is no general application: `panva` is a field
 -- whose value is a lambda, and `natsun panva 0` projects `panva` from `natsun`
 -- and applies it to `0`. The recursive call is the same bridi, written inside

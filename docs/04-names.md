@@ -18,8 +18,8 @@ checking, and — if you care to — copying the names back.
 
 ```
 programmer writes      kad = 0 .
-checker says           kad  ->  dapavid
-canonical source       dapavid = 0 .
+checker says           kad  ->  dapagop
+canonical source       dapagop = 0 .
 ```
 
 There is no display name anywhere: no comment, no tag, no metadata, no field of
@@ -137,8 +137,8 @@ One component is serialized with length prefixes, so no value can contain a
 delimiter that another value could mimic:
 
 ```
-(G2
-  (M I0 ...)                     interface: its canonical field set
+(G3
+  (M I0 4:nili 5:surema)         interface: its field types, no labels
   (M F0 4:nili (l1 @0))          definition: kind, annotation, body
 )
 ```
@@ -154,6 +154,8 @@ Markers, all serialization-only:
 | `S` / `TS` | `#`, the object under definition |
 | `(: e T)` | an ascription |
 | `(-> d c)` | an arrow type |
+| `(r T …)` | a record type: its field types, no labels |
+| `(o "label" …)` | an observation, by field label (§4.10) |
 
 A component's members are serialized in every order they can be written in, and
 the least serialization is kept, so the order of the members never reaches the
@@ -165,8 +167,11 @@ A name is four parts, and each part is made of syllables `C V`:
 
 ```
 name = root + affix + digest + terminator
-        1       1       6         1 consonant
+        1       1       1         1 consonant
 ```
+
+So the default is seven letters — `dapagop` for `kad = 0 .` — and the digest
+grows by a syllable when its structural class is crowded.
 
 **Root.** Consonant by kind, vowel by recursion:
 
@@ -196,7 +201,7 @@ number. Every syllable is one of the 85 `C V` pairs of `docs/01-words.md`, so a
 name is always consonant-initial, vowel-consonant alternating, and
 consonant-final: term-shaped, which is the shape of a value.
 
-So the default name is **three syllables and a consonant** — `dapavid` for
+So the default name is **three syllables and a consonant** — `dapagop` for
 `kad = 0 .` — and the whole digest space of one structural class is
 `85 * 17 = 1445`, about 10.5 bits. That is deliberately small: names are short
 first and unique second. Two components whose serializations differ but whose
@@ -231,36 +236,53 @@ vowel-final, exactly one internal consonant pair). They are derived in §4.10.
 
 ## 4.10 Fields
 
-A field has no body, so it has no content to hash in the way a definition does.
-What a field *is* is its position in its interface:
+A field has no body, so the only content it has is its **type**:
 
 ```
-field id = (interface name, field type, occurrence index among fields of
-            that same type)
+field label = H(field type, with every name resolved to a machine name)
 ```
 
-The occurrence index is needed only when an interface has two fields of the
-same type, and there is no canonical order for those, so:
+That is the whole rule, and it is deliberately not `(interface, type)`. A label
+is what an observation names, and in v0 an observation carries no type
+(`docs/99-open-questions.md` Q15): `kad kansa` says "project the label `kansa`",
+not "project field 2 of `surema`". Deriving a label from its type alone gives
+three properties that `(interface, type)` would not:
 
-> **An interface may not declare two fields of the same type.** This is
-> checked, not assumed. It is what makes field order irrelevant (§4.4): the
-> canonical order of a field set is the order of its type serializations.
+- **One label, one type.** Two interfaces that both declare `kansa: nili` share
+  the label, which is what makes a label usable across types.
+- **Locality for fields.** Adding or removing an interface never renames a
+  field somewhere else, because no label mentions an interface.
+- **A label is a check, not a definition.** The same word in field position is
+  right or wrong depending only on the declared type.
 
-A field name is therefore derived from structure alone, and is field-shaped:
+Four rules follow, and all four are checked:
+
+> **F1** A field handle has one type in the module.
+> **F2** An interface may not declare two fields of the same type — they would
+> be one label, and there would be no canonical order between them.
+> **F3** A field type may name only an interface. A type names a type, so an
+> interface never depends on a definition; that is what lets the interfaces be
+> named before anything observes a field.
+> **F4** A field that is observed (`a f b`, `# f = e`) must be declared by some
+> interface, or be a prelude accessor. There is nowhere else a label could come
+> from.
+
+A field name is field-shaped:
 
 ```
-field = xi + digest(2 syllables) + C1 + C2 + V
+field = xi + digest(1 syllable) + C1 + C2 + V
 ```
 
-`xi` marks a field, the two syllables are the digest of the field id, and the
-`C1 C2 V` tail provides the single internal consonant pair and the final vowel
-that the field shape requires. The digest grows by a syllable on collision, as
-for definitions, so a field name is injective too.
+`xi` marks a field, the syllable is the digest of the type, and the `C1 C2 V`
+tail provides the single internal consonant pair and the final vowel that the
+field shape requires: `kansa: nili` is `xicuvbo`, seven letters. The digest
+space is `85 * 17 * 17 * 5 = 122825`, about 17 bits, and it grows by a syllable
+on collision, assigned in the order of the type serializations so that growth
+does not depend on declaration order.
 
-Because a field name is derived, an observation is a *check*, not a lookup: a
-handle in field position (`a f b`, `# f = e`) must resolve to the derived name
-of a field of the interface of `a` — or of a primitive codata field, for the
-prelude words.
+The prelude accessors (`sumta`, `dikta`, `pilta`, `mazda`, `dunpa`, `vorta`) are
+fixed external text, like an undeclared type name: a module may use them without
+declaring them, and they keep their spelling in the hash.
 
 ## 4.11 Tags
 
@@ -305,7 +327,28 @@ molfu diff before.molfu after.molfu
 it is usable as a build step: a repository whose sources say what the checker
 says is a canonical source tree. `molfu resolve` is the same computation
 printing the fixed point; a module is canonical exactly when
-`resolve` is the identity on it.
+`resolve` is the identity on it. A canonical module is what `check` prints no
+`*` for.
+
+```
+$ molfu check examples/stream.molfu
+names
+  * surema  nepakup
+  * kad     kapaxol
+  * sorkon  fapatup
+fields
+  * kansa  xicuvbo
+  * resta  xipuvge
+0 of 5 handles are already names
+
+$ molfu resolve examples/stream.molfu
+nepakup { xicuvbo: nili, xipuvge: nepakup } .
+kapaxol : nepakup = { # xicuvbo = 0 ; # xipuvge = # } .
+fapatup : nili = kapaxol xicuvbo .
+```
+
+Bound variables are not part of the ABI: they are alpha-renamed before hashing,
+so `resolve` leaves them as written, which also makes it idempotent.
 
 `molfu diff` matches components by *name*, not by handle: renaming a handle is
 not a change. It prints `  name  (handles)` for a stable name, `- name` and
@@ -318,20 +361,23 @@ namegen emits `molfu.names.json`:
 
 ```json
 {
-  "namegen": 2,
+  "namegen": 3,
   "names": {
-    "dapavid": {
+    "dapagop": {
       "kind": "data",
       "type": "⊥",
+      "handles": ["kad"],
       "recursive": false,
       "arity": 0,
       "branches": 0,
       "calls": 0,
-      "handles": ["kad"],
-      "fields": [],
       "source": [],
-      "digest": "ec85778565e06f65ae211a7cbba450b37a56fc7fb7e3244b6b75f39826923918"
+      "digest": "200a20d406122bf2f1136ef4d607193b4b1f1965ee67bfe709a0fac3ad9613da"
     }
+  },
+  "fields": {
+    "xicuvbo": {"type": "nili", "handles": ["kansa"]},
+    "xipuvge": {"type": "surema", "handles": ["resta"]}
   }
 }
 ```
@@ -340,13 +386,13 @@ A name cannot be inverted into a structure, so the manifest keeps the structure
 next to the name. It is the certificate of §4.2 of the proposal: `kind`,
 `recursive`, `arity`, `branches`, `calls` are the signature; `digest` is the
 commitment; `handles` records which spellings resolved here (metadata for
-`check`, never hashed); `fields` lists an interface's derived field names in
-canonical order. The manifest is regenerated on every build and is never edited
+`check`, never hashed); `fields` lists every derived field label with its type
+and the handles that resolved to it. The manifest is regenerated on every build and is never edited
 by hand.
 
 ## 4.15 Versioning
 
-`namegen = 2` is part of every serialization and of the manifest. Changing the
+`namegen = 3` is part of every serialization and of the manifest. Changing the
 morphology — the root or affix tables, the digest length, the syllable mapping,
 the field encoding — bumps the version. A bump changes every name in every
 module. That is a deliberate, recorded break, not an accident. The name ABI is
@@ -356,7 +402,9 @@ versioned like any other interface.
 terminator, no root, no affix. It is retired. `namegen = 2` began with a
 six-syllable digest and was shortened to one syllable plus growth before it was
 ever shipped; the version did not move, because no artifact outside this
-repository had been built with the longer form.
+repository had been built with the longer form. `namegen = 3` derives field
+labels and takes them out of the interface serialization: a label is a function
+of its type, so writing it into the interface's own hash would be circular.
 
 ## 4.16 Implementation
 
@@ -364,7 +412,7 @@ repository had been built with the longer form.
 `Molfu/Names.lean` is the namegen pipeline; both are dependency-free like the
 rest of the implementation.
 
-Implemented (`namegen = 2`):
+Implemented (`namegen = 3`):
 
 1. `collect` — one `Decl` per named item, in source order. Program items are not
    named; duplicate handles are an error.
@@ -377,11 +425,14 @@ Implemented (`namegen = 2`):
 6. `nameAll` — dependency-first; `rootOf`, `affixOf`, `tailOf`; a collision
    registry that grows the digest and retries.
 7. SHA-256, base-85 digits, the manifest with the structural certificate.
+8. `collectFields` and `labelMap` — field labels (§4.10), with F1–F4 checked.
+   Interface components are named first, because a label needs an interface's
+   machine name and an interface depends only on interfaces.
+9. `Resolve.run` — `check` and `resolve` (§4.13).
 
-Next (`namegen = 3`, M3.5): field names (§4.10), `check` and `resolve`
-(§4.13), the no-duplicate-field-types check, and the manifest's `handles` and
-`fields`. Until then, the words in the examples and tests are still handles, and
-`molfu names` already reports the name each one has.
+Next is M4, type checking: nominal interfaces, observation typing, and the rule
+that codata is not unifiable (`docs/03-codata.md`). The name layer does not need
+to move for that.
 
 Still open on this side of the boundary: the manifest's `source` field is empty
 (positions are dropped during normalization, so §4.4 makes it a tool concern),

@@ -28,6 +28,7 @@ type.
 
 ```
 surema { kansa: nili, resta: surema }
+sorpan { panva: nili -> surema }
 
 nat : surema = { # kansa = 0 ; # resta = # }
 
@@ -38,6 +39,10 @@ natsun = { # panva = \ban ->
 !{ ((natsun panva 0) resta) kansa }             -- 1
 !{ (((natsun panva 0) resta) resta) kansa }     -- 2
 ```
+
+Every field used here is declared by an interface. That is not decoration: a
+field's name is derived from its type (`docs/04-names.md` §4.10), so a field
+that no interface declares has no name to derive, and `molfu check` rejects it.
 
 `natsun` is an object whose field `panva` holds a lambda. Observing that field
 with an argument builds a stream; each stream's tail is built the same way.

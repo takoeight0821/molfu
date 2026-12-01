@@ -129,7 +129,9 @@ module. See `docs/04-names.md` §4.1 and §4.13.
 ## Bit budget
 
 Generated names are **term-shaped**: `root + affix + one digest syllable + a
-final consonant`, three syllables and a consonant. The root and the affix are
+final consonant`, three syllables and a consonant. Generated *field* names are
+field-shaped: `xi + one digest syllable + C1 C2 V`, seven letters, from the
+digest of the field's type. The root and the affix are
 structural (kind, recursion, arity, branching; `docs/04-names.md` §4.8), so the
 free part of one structural class is
 
@@ -137,10 +139,12 @@ free part of one structural class is
 85  ×  17  states  =  1445  ≈  10.5 bits
 ```
 
-A collision does not lose information: the digest grows by one syllable and the
-name is retried, so the name stays injective while short names stay short. A
-name is long exactly when its structural class is crowded — the length is a
-function of the module, not of the algorithm.
+A field label has a larger space, `85 * 17 * 17 * 5 = 122825` (about 17 bits),
+because it has no kind or affix budget to spend and a module has fewer fields
+than definitions. A collision does not lose information: the digest grows by one
+syllable and the name is retried, so the name stays injective while short names
+stay short. A name is long exactly when its structural class is crowded — the
+length is a function of the module, not of the algorithm.
 
 The terminator is a single consonant, so "no consonant pair" holds by
 construction. An internal pair would push the word into the field shape, which is

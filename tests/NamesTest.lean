@@ -116,21 +116,28 @@ def differs (a b : String) (da db : String) : Bool :=
   | some x, some y => x != y
   | _, _ => false
 
+/-- A one-field interface: a field's name is derived from its type, so every
+observed field has to be declared somewhere (`docs/04-names.md` §4.10). -/
+def ifaceSrc : String := "surema { kansa: nili } . "
+
 def streamSrc : String :=
   "surema { kansa: nili, resta: surema } .
+   sorpan { panva: nili -> surema } .
    nat : surema = { # kansa = 0 ; # resta = # } .
    natsun = { # panva = \\ban -> { # kansa = ban ; # resta = natsun panva (ban sumta 1) } } .
    !{ (natsun panva 0) kansa }"
 
 def streamRenamed : String :=
   "suraxa { kansa: nili, resta: suraxa } .
+   sonrak { panva: nili -> suraxa } .
    kado : suraxa = { # kansa = 0 ; # resta = # } .
    sonrat = { # panva = \\ban -> { # kansa = ban ; # resta = sonrat panva (ban sumta 1) } } .
    !{ (sonrat panva 0) kansa }"
 
-def leafBefore : String := "kad = 0 . be = 1 . ba = kad kansa ."
-def leafAfter : String := "kad = 9 . be = 1 . ba = kad kansa ."
-def siblingAfter : String := "kad = 0 . be = 1 . ba = kad kansa . ze = 7 ."
+def leafBefore : String := ifaceSrc ++ "kad = 0 . be = 1 . ba = kad kansa ."
+def leafAfter : String := ifaceSrc ++ "kad = 9 . be = 1 . ba = kad kansa ."
+def siblingAfter : String :=
+  ifaceSrc ++ "kad = 0 . be = 1 . ba = kad kansa . ze = 7 ."
 
 /-- The number of components a module condenses to. -/
 def groupCount (src : String) : Nat :=
@@ -168,12 +175,13 @@ def namesTests : List (String × Bool) :=
     -- content
     ("names: literals", differs "kad = 0 ." "kad = 1 ." "kad" "kad"),
     ("names: types", differs "kad : nili = 0 ." "kad : banu = 0 ." "kad" "kad"),
-    ("names: kinds", differs "kad = 0 ." "kad = { # kansa = 0 } ." "kad" "kad"),
+    ("names: kinds",
+      differs "kad = 0 ." (ifaceSrc ++ "kad = { # kansa = 0 } .") "kad" "kad"),
     -- what is erased
     ("names: parameter handles", sameNames "kad ba = ba ." "kad be = be ."),
     ("names: clause order",
-      sameNames "kad = { # kansa = 0 ; # resta = # } ."
-                "kad = { # resta = # ; # kansa = 0 } ."),
+      sameNames (ifaceSrc ++ "kad = { # kansa = 0 ; # kansa = 1 } .")
+                (ifaceSrc ++ "kad = { # kansa = 1 ; # kansa = 0 } .")),
     ("names: interface field order",
       sameNames "surema { kansa: nili, resta: surema } ."
                 "surema { resta: surema, kansa: nili } ."),
@@ -199,7 +207,8 @@ def namesTests : List (String × Bool) :=
       growthIsOrderIndependent 80),
     ("names: root data", prefixIs "kad = 0 ." "kad" "da"),
     ("names: root function", prefixIs "kad = \\ba -> ba ." "kad" "fa"),
-    ("names: root codata", prefixIs "kad = { # kansa = 0 } ." "kad" "ka"),
+    ("names: root codata",
+      prefixIs (ifaceSrc ++ "kad = { # kansa = 0 } .") "kad" "ka"),
     ("names: root interface", prefixIs "surema { kansa: nili } ." "surema" "na"),
     ("names: root interface recursive",
       prefixIs "surema { kansa: nili, resta: surema } ." "surema" "ne"),
@@ -213,12 +222,12 @@ def namesTests : List (String × Bool) :=
     -- the golden name: `namegen = 2` is pinned on purpose
     ("names: golden",
       match nameOf "kad = 0 ." "kad" with
-      | some n => n == "dapavid"
+      | some n => n == "dapagop"
       | none => false),
     ("names: digest is stable",
       match Names.runSource "kad = 0 ." with
       | .ok r => (r.groups.headD Names.Group.empty).digest ==
-          "ec85778565e06f65ae211a7cbba450b37a56fc7fb7e3244b6b75f39826923918"
+          "200a20d406122bf2f1136ef4d607193b4b1f1965ee67bfe709a0fac3ad9613da"
       | .error _ => false) ]
 
 end Molfu.Tests

@@ -112,8 +112,10 @@ level is an error: parenthesise the inner bridi.
   `;` are right-associative. `,` separates tuple elements and lambda
   parameters only.
 - There is **no general application**. The only elimination form is a bridi.
-  `kad kansa` is the observation of `kansa` at `kad`; `1 2 sumta` supplies two
-  arguments; `kansa (resta kad)` nests, because the inner bridi is bracketed.
+  `kad kansa` is the observation of `kansa` at `kad`; a field that is observed
+  must be declared by an interface, or be a prelude accessor
+  (`docs/04-names.md` §4.10); `1 2 sumta` supplies two arguments;
+  `kansa (resta kad)` nests, because the inner bridi is bracketed.
 - `(e)` is grouping; `(e1, e2)` is a tuple; `()` is the empty tuple. A
   one-element tuple is written `(e,)` only in the ABI, not in source; `*{…}`
   produces one-element tuples.
