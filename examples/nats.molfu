@@ -4,3 +4,18 @@ napapag { migxu: nili -> nepakup } .
 kepagem = { # migxu = (\ban -> { # cuvbo = ban ; # puvge = kepagem migxu (ban sumta 1) }) } .
 kapacet = { # migxu = (\ban -> (kepagem migxu ban, kepagem migxu ban)) } .
 !{((kapacet migxu 0) vorta 0) cuvbo} .
+
+-- The same program with ordinary English words in place of the identifiers: a
+-- name is derived and cannot be written, so this spelling is a reading aid and
+-- nothing else. Comments are erased before hashing, so the file below is still
+-- the program above (`molfu check` calls it canonical). A few words are fixed
+-- external text and keep their spelling: `nili` is an undeclared type name and
+-- `sumta` / `vorta` are prelude accessors (`+` and the tuple index), so all three
+-- are written as they are read (`docs/04-names.md` §4.10).
+
+--   Stream    { head: Int, tail: Stream } .
+--   zeros   : Stream = { # head = 0 ; # tail = # } .
+--   Generator { generate: Int -> Stream } .
+--   nats  = { # generate = \n -> { # head = n ; # tail = nats generate (n sumta 1) } } .
+--   pairs = { # generate = \n -> (nats generate n, nats generate n) } .
+--   !{ ((pairs generate 0) vorta 0) head } .

@@ -397,7 +397,11 @@ fields
 
 `examples/` is the fixed point of `drafts/`: `resolve` maps one to the other, and
 `lake test` holds the two together, so the claim "names are derived, never
-written" is checked by the repository and not only by the prose.
+written" is checked by the repository and not only by the prose. Each program in
+`examples/` carries, as a trailing comment, the same program written with English
+words — a reading aid, since a derived name says nothing about intent. The
+comment cannot disturb the program: it is erased before hashing, which is the
+same reason `check` still calls the file canonical.
 
 Bound variables are not part of the ABI: they are alpha-renamed before hashing,
 so `resolve` leaves them as written, which also makes it idempotent.

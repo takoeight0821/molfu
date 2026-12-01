@@ -67,6 +67,7 @@ Main.lean   the `molfu` command line front end
 tests/      the checks run by `lake test`
 drafts/     the readable drafts (`stream`, `nats`, `types`), comments and all
 examples/   the programs those drafts denote: canonical, so every word is a name
+            (each carries an English-word reading of itself as a trailing comment)
 ```
 
 Four milestones are built. **M1** is words, lexing, parsing, and printing.
