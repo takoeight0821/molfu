@@ -160,18 +160,31 @@ is the case the earlier designs could not express.
 ## 3.7 Recursion and confluence
 
 Codata is inherently recursive: a stream's tail is another stream. The Verse
-calculus's confluence theorem (Theorem 4.1) excludes recursion and lambda
-unification. molfu's codata is both recursive and lambda-like.
+calculus's confluence theorem (Theorem 4.1) excludes "recursion" and lambda
+unification. Read carefully, the exclusion is about *letrec*: equations that
+build cyclic values, as in the even/odd example
+`∃x y. x = ⟨1, y⟩; y = (λz. x); x`. The paper's own argument is that a fixpoint
+combinator still gives recursion without losing expressiveness, so
+fixpoint-based recursion is not excluded.
 
-Therefore:
+molfu's codata literal is a fixpoint, not a letrec equation. It elaborates to
+`fix (λself. …)`, so `#` is a lambda-bound variable and no cyclic substitution
+is introduced. And because unifying codata is a type error (§3.1), a well-typed
+program contains no lambda-unification equation either. The first exclusion is
+enforced by the type system (once types are checked); the second is avoided by
+elaborating literals to fixpoints rather than to letrec equations.
+
+The one piece that is genuinely new is the observation primitive. Its rules
+(§3.4, §3.5) are not in the paper's rule set, so their confluence is not
+inherited.
 
 > **v0 makes no confluence claim.** The reduction relation is defined and is
-> deterministic, but it is not proved confluent. A well-behaved subset (no
-> recursive codata, no lambda unification) inherits the paper's theorem.
+> deterministic, but it is not proved confluent. The open question is the
+> observation primitive, not recursion; see `docs/99-open-questions.md` Q4.
 
-This is a recorded gap. The alternative — restricting codata to be non-recursive
-— would remove streams and objects, which is the whole point. The other
-alternative — proving skew confluence for the full calculus — is future work.
+The alternative — restricting codata to be non-recursive — would remove streams
+and objects, which is the whole point. Another alternative — proving skew
+confluence for the full calculus — is future work.
 
 ## 3.8 Evaluation order
 

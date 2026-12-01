@@ -1,18 +1,22 @@
 # 99 — Open questions
 
 Decisions that v0 does not settle. Each entry states the question, the current
-position, and what would resolve it.
+position, and what would resolve it. Numbers are stable IDs: a resolved entry
+records its resolution and points to where the remaining question moved.
 
 ## Q1. Confluence with recursive codata
 
-The Verse calculus's Theorem 4.1 excludes lambda unification and recursion.
-molfu's codata is both. v0 makes no confluence claim.
-
-- *Current position*: proceed without a claim; keep the reduction relation
-  deterministic and outermost.
-- *What would resolve it*: a skew-confluence result for the calculus with
-  codata, or a restricted fragment (non-recursive codata) that is proved and a
-  separate argument for the recursive part.
+**Resolved as a re-scoping: folded into Q4.** The Verse Calculus's "recursion"
+exclusion is about *letrec* — equations that build cyclic values, as in the
+even/odd example `∃x y. x = ⟨1, y⟩; y = (λz. x); x`. A codata literal is not
+such an equation. It elaborates to a fixpoint over a lambda (`fix (λself. …)`),
+so `#` is a lambda-bound variable and no cyclic substitution is introduced; the
+paper's own argument keeps fixpoint-combinator recursion. In the typed fragment
+a program cannot unify codata at all, so the lambda-unification exclusion is
+enforced by the type system. The only unproved piece is the observation
+primitive, whose rules are new; that is Q4. See `docs/03-codata.md` §3.7 and
+`docs/04-names.md`
+§4.6.
 
 ## Q2. Mutable state and codata merging
 
@@ -34,15 +38,20 @@ check them. The Verse calculus is untyped.
   whether codata types are structural (a field set) or nominal (an interface
   name). v0's interfaces are nominal.
 
-## Q4. Observation as a type effect
+## Q4. Observation: commit, confluence, and type effects
 
-"Observation is commit" is stated as a dynamic rule: observing a field resolves
-choices to their first value. An alternative is to make it a type effect: an
-observation is only allowed where a single value is expected.
+This entry absorbs Q1's confluence question. "Observation is commit" is stated
+as a dynamic rule: observing a field resolves choices to their first value. An
+alternative is to make it a type effect: an observation is only allowed where a
+single value is expected.
 
-- *Current position*: dynamic rule.
-- *What would resolve it*: showing that the dynamic rule is sound without a
-  type system, or that the type-effect version is more useful in practice.
+- *Current position*: dynamic rule, modelled as a `one`/`split` boundary. The
+  reduction relation is deterministic; confluence is not claimed because the
+  observation primitive is not in the paper's rule set.
+- *What would resolve it*: showing that the observation rules are confluent,
+  either by reducing them to `one`/`split` and inheriting Theorem 4.1 or by a
+  direct proof, and deciding between the dynamic rule and the type-effect
+  version. A skew-confluence result for the full calculus would also settle it.
 
 ## Q5. Evaluation order
 
