@@ -1,8 +1,11 @@
 # 99 — Open questions
 
-Decisions that v0 does not settle. Each entry states the question, the current
-position, and what would resolve it. Numbers are stable IDs: a resolved entry
-records its resolution and points to where the remaining question moved.
+Design questions raised while writing v0. Each entry states the question and its
+resolution. Numbers are stable IDs: a resolved entry stays in place and records
+its resolution and where the remaining question moved. All ten are resolved;
+what remains is proof and measurement work, not design. The heavier entries are
+Q4 (observation) and Q5 (evaluation order), whose obligations are noted in
+their resolutions.
 
 ## Q1. Confluence with recursive codata
 

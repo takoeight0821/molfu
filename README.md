@@ -35,7 +35,7 @@ documents in `docs/` are the normative spec and everything is subject to change.
 | `docs/03-codata.md` | data vs codata, copatterns, observation |
 | `docs/04-names.md` | the name ABI (namegen v1) |
 | `docs/05-grammar.md` | EBNF |
-| `docs/99-open-questions.md` | undecided points |
+| `docs/99-open-questions.md` | design questions and their resolutions |
 
 ## Repository layout
 

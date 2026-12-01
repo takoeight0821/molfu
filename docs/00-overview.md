@@ -40,7 +40,8 @@ calculus does not have: **codata as a first-class value**.
   Verse calculus leaves effects open; molfu stays pure. Purity is what keeps
   codata merging sound (`docs/04-names.md` §4.9).
 - **N4. A type checker in v0.** Types are optional annotations. They are part
-  of the name hash, but v0 does not check them. See `docs/99-open-questions.md`.
+  of the name hash, but v0 does not check them. Codata types are nominal
+  (`docs/99-open-questions.md` Q3).
 
 ## Why this combination
 
@@ -87,9 +88,12 @@ The core rules are taken from the paper. The deviations are:
 | Choice | juxtaposition | juxtaposition (same) |
 | Application | `f⟨x⟩` | `f(x)` |
 | Codata | absent | first-class, `docs/03-codata.md` |
-| Evaluation order | not formalized | v0: outermost, left to right |
+| Evaluation order | not formalized | fair outermost, left to right |
 | Types | absent | optional annotations, unchecked in v0 |
 
-The confluence theorem in the paper excludes lambda unification and recursion.
-molfu's codata is inherently recursive, so **v0 makes no confluence claim**.
-This is a deliberate, recorded gap, not an oversight.
+The confluence theorem in the paper excludes lambda unification and letrec.
+molfu's codata literals elaborate to fixpoints, not letrec equations, and typed
+programs reject codata unification, so codata stays inside the well-behaved
+fragment. The observation primitive is a `split` consumer and inherits the
+paper's argument. The remaining obligation is to prove the encoding faithful;
+see `docs/03-codata.md` §3.7 and `docs/99-open-questions.md` Q4.
