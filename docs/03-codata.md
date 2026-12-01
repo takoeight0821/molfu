@@ -42,6 +42,15 @@ Reads: "the interface `surema` has field `kansa` of type `nili` and field
 Interfaces are open in the sense that a module may declare new ones. Interfaces
 are closed in the sense that a field set cannot be extended after declaration.
 
+An interface name **is** the type. Two interfaces with the same field set are
+still different types: an object of one is not an object of the other. The field
+set is the interface's definition, and matching a literal's clause heads to an
+interface's fields is structural *inference*. The type annotation resolves the
+ambiguity when several interfaces share a field set. Type equality is name
+equality; value equality is bisimulation (§3.1). The type checker is a static
+approximation: it compares names, while the dynamic identity of objects compares
+definitions.
+
 ## 3.3 Objects
 
 An object is a codata value. It is defined by a set of copattern clauses: one
@@ -65,8 +74,9 @@ Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
 - Every field of the interface must have a clause. A missing clause is an
   error; an extra clause is an error.
 - The literal's type is the interface whose field set matches the set of first
-  projections in its clauses. The definition's type annotation resolves an
-  ambiguity.
+  projections in its clauses. The interface name is the type; the field set is
+  only how the interface is inferred. The definition's type annotation resolves
+  an ambiguity.
 - The literal is an expression. It can be stored in a tuple, passed to a
   function, returned, or stored in a field.
 - The object's name is a **term-shaped** word, like any other user binding. It

@@ -30,13 +30,14 @@ branch is closed — state is not added. See `docs/04-names.md` §4.9 and
 
 ## Q3. Types
 
-Types are optional annotations and are part of the name hash, but v0 does not
-check them. The Verse calculus is untyped.
-
-- *Current position*: annotations are documentation and name input only.
-- *What would resolve it*: a type checker in M3. The open design question is
-  whether codata types are structural (a field set) or nominal (an interface
-  name). v0's interfaces are nominal.
+**Resolved: codata types are nominal.** An interface name is the type. The field
+set is the interface's definition; matching a literal's clause heads to an
+interface's fields is structural *inference*, not structural type identity. The
+definition's annotation resolves the ambiguity when several interfaces share a
+field set. Type equality is name equality; value equality is bisimulation. The
+two are different relations, and that is fine: the type checker is a static
+approximation that is sound but not complete. Types remain optional annotations
+and part of the name hash; v0 does not check them. See `docs/03-codata.md` §3.2.
 
 ## Q4. Observation: commit, confluence, and type effects
 
