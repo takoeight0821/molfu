@@ -8,9 +8,10 @@ of a word is determined by its spelling — but not Lojban's rules. The rules
 here are our own, chosen for convenience. A word's spelling decides one thing
 only: whether it is a **field** (observed) or a **term** (bound).
 
-Status: **specification draft (v0)**, with M1 (words, lexer, parser, printer)
-and M2 (namegen) implemented in Lean 4. `docs/` is the normative spec and is
-subject to change. Type checking and evaluation are next.
+Status: **specification draft (v0)**, with M1 (words, lexer, parser, printer),
+M2 (namegen), and M3 (elaboration to the core calculus) implemented in Lean 4.
+`docs/` is the normative spec and is subject to change. Type checking and
+evaluation are next.
 
 ## Three pillars
 
@@ -51,12 +52,16 @@ tests/      the checks run by `lake test`
 examples/   sample programs
 ```
 
-Two milestones are built. **M1** is words, lexing, parsing, and printing.
+Three milestones are built. **M1** is words, lexing, parsing, and printing.
 **M2** is namegen: the mechanical identifier pipeline of `docs/04-names.md`,
 including a hand-written SHA-256. M2 needs no type checker, so it could settle
 the design's riskiest question before typing existed: renaming a word may not
 move any machine name, and changing a definition may move only itself and its
-callers.
+callers. **M3** is elaboration: surface syntax is lowered to the core calculus
+(`Molfu/Core.lean`), a codata literal becoming a fixpoint. M3 also runs the
+checks that need no types — name resolution, `#` scoping, clause heads,
+duplicate clauses — and deliberately stops there: v0 annotations are kept but
+not checked (`docs/00-overview.md` N4, `docs/03-codata.md` §3.7).
 
 ## Building
 
@@ -64,12 +69,14 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 84 checks: words, lexing, parsing, round trips, namegen
+lake test       # 126 checks: words, lexing, parsing, round trips,
+                # namegen, elaboration
 
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
 lake exe molfu pretty examples/stream.molfu
 lake exe molfu pretty examples/nats.molfu
+lake exe molfu core examples/nats.molfu        # the elaborated core module
 lake exe molfu names examples/nats.molfu       # the name manifest
 lake exe molfu diff a.molfu b.molfu            # which machine names moved
 ```
@@ -84,8 +91,11 @@ lake exe molfu diff a.molfu b.molfu            # which machine names moved
 | `Molfu/Pretty.lean` | printer, used by the round-trip checks |
 | `Molfu/Names.lean` | namegen: normalization, SCCs, feature vectors, manifest |
 | `Molfu/Sha256.lean` | hand-written SHA-256 |
+| `Molfu/Core.lean` | the core calculus: the elaborated program |
+| `Molfu/Elab.lean` | surface syntax → core, with the checks of §3.7 |
 | `tests/TestRunner.lean` | the checks |
 | `tests/NamesTest.lean` | the namegen stability properties |
+| `tests/ElabTest.lean` | elaboration: shapes, checks, core round trips |
 
 ## Naming
 

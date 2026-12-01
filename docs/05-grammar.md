@@ -94,7 +94,7 @@ primary     ::= term
 
 literal     ::= "{" clause { ";" clause } "}"
 
-clause      ::= bridi "=" eq
+clause      ::= bridi "=" eq        -- the bridi must be `# f`; checked, not parsed
 ```
 
 A **bridi** is a juxtaposition with exactly one field-shaped word. That word is
@@ -128,7 +128,8 @@ level is an error: parenthesise the inner bridi.
   definition; it is a field declaration in an interface. The shape is a grammar
   category, not a readability convention.
 - `{ clause ; … }` is a **codata literal**. Its `#` is the object being defined;
-  each clause is an observation of `#`. The literal is an expression, so it can
+  each clause is an observation of `#`, and specifically `# f` — the object is
+  `#` and the field takes no arguments (`docs/03-codata.md` §3.4). The literal is an expression, so it can
   be stored, passed, returned, or observed. An interface declaration is an
   item; a literal is an expression. The position decides which brace form is
   meant.

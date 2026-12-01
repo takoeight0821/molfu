@@ -203,6 +203,30 @@ kad : surema = { # kansa = 0 ; # resta = # } .
 `!{…}` at the top level is the program's entry. The result is the first value
 of the expression, or failure.
 
+### Elaboration
+
+Surface syntax is lowered to the calculus before anything runs. The lowering is
+total and mechanical:
+
+| surface | core |
+|---|---|
+| `kad = e` | binding `kad` to `e` |
+| `kad x, y = e` | binding `kad` to `\x, y -> e` |
+| `{ # f = e ; … }` | `fix (\self. { f ⟼ e ; … })`, with `#` for `self` |
+| `a f b c` | `(a f)⟨b, c⟩` — project, then apply |
+| `a f` | `a f` — project only |
+| `f a b` | the same, with the accessor written first |
+| `name { f: t, … }` | an interface declaration, not an expression |
+| `!{ e }` | the program's entry |
+
+The result is the record `Core.Program`, which is what the evaluator consumes.
+Two surface forms collapse in the core: the accessor's position in a bridi is
+discarded (the core remembers only `obs object accessor`), and a definition's
+parameters are indistinguishable from a lambda. Elaboration also runs the
+checks of `docs/03-codata.md` §3.7: names resolve, `#` stays inside a literal,
+clause heads are `#` observations with no arguments, no accessor is defined
+twice, at most one program. Types are not checked.
+
 ## 2.8 Prelude
 
 The prelude is deliberately small, and its words are **field-shaped**, because

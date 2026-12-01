@@ -4,6 +4,7 @@ A small command line front end.
   molfu tokens <file>            print the token stream
   molfu ast <file>               print the parsed module
   molfu pretty <file>            print the module back as source
+  molfu core <file>              print the elaborated core module
   molfu names <file>             print `molfu.names.json` for the module
   molfu diff <before> <after>    report how machine names move between two
                                  versions of a module
@@ -12,11 +13,13 @@ A small command line front end.
 import Molfu.Parser
 import Molfu.Pretty
 import Molfu.Names
+import Molfu.Core
+import Molfu.Elab
 
 open Molfu
 
 def usage : String :=
-  "usage: molfu <tokens|ast|pretty|names> <file>\n       molfu diff <before> <after>"
+  "usage: molfu <tokens|ast|pretty|core|names> <file>\n       molfu diff <before> <after>"
 
 /-- Read a file. -/
 def readSource (path : String) : IO String := IO.FS.readFile path
@@ -89,6 +92,12 @@ def main (args : List String) : IO UInt32 := do
           | .error msg => fail path msg
           | .ok m => do
               IO.println (Module.render m)
+              pure 0
+      | "core" =>
+          match Elab.runSource src with
+          | .error msg => fail path msg
+          | .ok p => do
+              IO.println (Core.Program.render p)
               pure 0
       | "names" =>
           match Names.runSource src with

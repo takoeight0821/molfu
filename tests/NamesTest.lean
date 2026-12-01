@@ -94,7 +94,7 @@ def groupCount (src : String) : Nat :=
   | .ok r => r.groups.length
   | .error _ => 0
 
-def tests : List (String × Bool) :=
+def namesTests : List (String × Bool) :=
   [ -- determinism
     ("names: determinism", sameNames streamSrc streamSrc),
     -- irrelevance: comments, layout, declaration order
