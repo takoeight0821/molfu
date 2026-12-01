@@ -116,7 +116,26 @@ def tests : List (String × Bool) :=
     ("rt accessor in the middle", roundTrips "kad = ba kansa be ."),
     ("rt accessor first", roundTrips "kad = kansa ba be ."),
     ("rt items", roundTrips "kad = 0 . be = 1 ."),
-    ("rt tag", roundTrips "kad : nili \"tag\" = 0 .") ]
+    ("rt tag", roundTrips "kad : nili \"tag\" = 0 ."),
+    -- Q12: ascription and arrow types
+    ("rt ascription", roundTrips "kad = 0 : nili ."),
+    ("rt ascription of an observation", roundTrips "kad = ba kansa : nili ."),
+    ("rt ascribed lambda", roundTrips "kad = (\\ba -> ba) : nili -> nili ."),
+    ("rt chained ascription", roundTrips "kad = (0 : nili) : banu ."),
+    ("rt arrow type", roundTrips "natsun { panva: nili -> surema } ."),
+    ("rt arrow is right-associative", roundTrips "banu { kansa: nili -> surema -> banu } ."),
+    ("rt arrow grouping", roundTrips "banu { kansa: (nili -> surema) -> nili } ."),
+    ("rt tuple type", roundTrips "banu { kansa: (nili, surema) } ."),
+    ("rt ascription in a clause", roundTrips "kad = { # kansa = 0 : nili } ."),
+    ("rt ascription in an interface value",
+      roundTrips "natsun = { # panva = (\\ban -> { # kansa = ban }) : nili -> surema } ."),
+    ("ascription needs no brackets once", parsesOk "kad = 0 : nili ."),
+    ("two ascriptions need brackets", parsesFails "kad = 0 : nili : banu ."),
+    ("a definition annotation is not an ascription",
+      match parse "kad : nili = 0 ." with
+      | .ok m => reprStr m |>.contains "annot"
+      |> (fun hasAnnot => not hasAnnot)
+      | .error _ => false) ]
   ++ Molfu.Tests.namesTests ++ Molfu.Tests.elabTests
 
 def main : IO UInt32 := do

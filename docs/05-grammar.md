@@ -61,9 +61,12 @@ interface   ::= term "{" fielddecl { "," fielddecl } "}"
 
 fielddecl   ::= field ":" type
 
-type        ::= term
+type        ::= typeatom { "->" type }          -- "->" is right-associative
+
+typeatom    ::= term
               | "{" fielddecl { "," fielddecl } "}"
-              | "(" type { "," type } ")"
+              | "(" type ")"                    -- grouping, not a tuple
+              | "(" type "," type { "," type } ")"
               | "⊥"
 
 program     ::= "!" "{" expr "}"
@@ -74,7 +77,7 @@ eq          ::= choice [ "=" eq ]               -- "=" is right-associative
 
 choice      ::= bridi { "|" bridi }             -- "|" is right-associative
 
-bridi       ::= atom { atom }                   -- exactly one atom is field-shaped
+bridi       ::= atom { atom } [ ":" type ]      -- exactly one atom is field-shaped
 
 atom        ::= primary
 
@@ -127,6 +130,12 @@ level is an error: parenthesise the inner bridi.
 - A definition head must be term-shaped. A field-shaped head is not a
   definition; it is a field declaration in an interface. The shape is a grammar
   category, not a readability convention.
+- `:` has two jobs and they never collide. Between a definition head and its
+  body it is the definition's annotation (`kad : surema = e`), and inside an
+  expression it is an ascription (`0 : nili`). The head is a term, not an
+  expression, so the parser can tell them apart. An ascription binds looser
+  than juxtaposition and tighter than `|`, so a lambda or a choice must be
+  bracketed before it can be ascribed (`(\ban -> e) : nili -> surema`).
 - `{ clause ; … }` is a **codata literal**. Its `#` is the object being defined;
   each clause is an observation of `#`, and specifically `# f` — the object is
   `#` and the field takes no arguments (`docs/03-codata.md` §3.4). The literal is an expression, so it can

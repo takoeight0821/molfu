@@ -184,9 +184,12 @@ literal's own structure requires:
 - clauses do not repeat an accessor;
 - a module has at most one program.
 
-Types are **not** checked (`docs/00-overview.md` N4). Annotations are kept for
-diagnostics and take part in the name hash (`docs/04-names.md` §4.6), but a
-mismatched annotation is accepted.
+Types are **not** checked (`docs/00-overview.md` N4). An annotation may be
+written on a definition's head or as an ascription `e : T` on any term, and the
+type grammar has an arrow (`nili -> surema`) so a callable field can be typed
+(`docs/99-open-questions.md` Q12). Annotations take part in the name hash
+(`docs/04-names.md` §4.6) and are erased by elaboration, so a mismatched
+annotation is accepted and has no runtime effect.
 
 The typing rule that the design relies on — "codata is not unifiable" — is
 therefore an unchecked assumption in v0, not an enforced invariant. Q1 and Q4's

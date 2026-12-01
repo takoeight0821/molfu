@@ -42,6 +42,12 @@ evaluation are next.
 | `docs/05-grammar.md` | EBNF |
 | `docs/99-open-questions.md` | design questions and their resolutions |
 
+Types are optional and unchecked in v0. A definition's annotation sits on its
+head (`kad : surema = e`), and any term may carry an ascription
+(`0 : nili`). The type grammar has a right-associative arrow, so a callable
+field can be typed: `noslun { panva: nili -> surema }`. Elaboration erases
+both, and both take part in the name hash (`docs/99-open-questions.md` Q12).
+
 ## Repository layout
 
 ```
@@ -49,7 +55,7 @@ docs/       normative specification
 Molfu/      the Lean library
 Main.lean   the `molfu` command line front end
 tests/      the checks run by `lake test`
-examples/   sample programs
+examples/   sample programs (`stream`, `nats`, `types`)
 ```
 
 Three milestones are built. **M1** is words, lexing, parsing, and printing.
@@ -69,14 +75,15 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 126 checks: words, lexing, parsing, round trips,
-                # namegen, elaboration
+lake test       # 139 checks: words, lexing, parsing, round trips,
+                # namegen, elaboration, types
 
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
 lake exe molfu pretty examples/stream.molfu
 lake exe molfu pretty examples/nats.molfu
 lake exe molfu core examples/nats.molfu        # the elaborated core module
+lake exe molfu pretty examples/types.molfu     # annotations and arrow types
 lake exe molfu names examples/nats.molfu       # the name manifest
 lake exe molfu diff a.molfu b.molfu            # which machine names moved
 ```

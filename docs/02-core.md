@@ -218,8 +218,12 @@ total and mechanical:
 | `f a b` | the same, with the accessor written first |
 | `name { f: t, … }` | an interface declaration, not an expression |
 | `!{ e }` | the program's entry |
+| `e : T` | `e` — the ascription is erased (`docs/99-open-questions.md` Q12) |
 
 The result is the record `Core.Program`, which is what the evaluator consumes.
+An ascription `e : T` and a definition's annotation both vanish here: the core
+has no types. The annotation survives only in the name hash
+(`docs/04-names.md` §4.6).
 Two surface forms collapse in the core: the accessor's position in a bridi is
 discarded (the core remembers only `obs object accessor`), and a definition's
 parameters are indistinguishable from a lambda. Elaboration also runs the

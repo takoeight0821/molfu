@@ -171,9 +171,45 @@ The consequences:
    is what the shape axis exists to avoid.
 
 The residual cost is that a lambda-valued binding cannot be called without
-wrapping it in a literal, and that v0's annotation language has no function
-type, so the field of a callable object is annotated loosely or not at all.
-Both are surface inconveniences, not semantic gaps.
+wrapping it in a literal. That is a surface inconvenience, not a semantic gap.
+The second cost Q11 left behind — that a callable field's type could not be
+written — is Q12.
 
 This did not block M1: the lexer, parser, and printer do not depend on the
 answer.
+
+## Q12. The type annotation language
+
+**Resolved: ascription `term : type`, with an arrow in the type grammar.**
+
+Q11 made a function a field whose value is a lambda, but the annotation
+language could only name a type: an interface name, a record, a tuple, or `⊥`.
+So the field of a callable object had no type one could write:
+
+```
+noslun { panva: ??? }        -- nili -> surema, but there was no way to say it
+```
+
+Two changes, both small:
+
+1. **An ascription is an expression: `e : T`.** It may annotate any term, not
+   just a definition head. It binds looser than juxtaposition and tighter than
+   `|`; `=` and `;` are looser still. Because `\x -> e` reaches as far right as
+   possible, an ascent of a lambda needs brackets: `(\ban -> e) : nili ->
+   surema`, and in `\ban -> e : T` the type belongs to the body.
+2. **The type grammar has an arrow: `type ::= typeatom { "->" type }`,
+   right-associative.** `nili -> surema -> banu` groups as
+   `nili -> (surema -> banu)`, and `(nili -> surema) -> nili` needs the
+   brackets for the domain. `->` was already reserved for lambda and
+   existential, so no new operator enters the language.
+
+An ascription is surface syntax only. Elaboration erases it — the core calculus
+has no types (`docs/02-core.md` §2.2) — but it is part of the name hash, so
+changing an annotation changes the machine name of the definitions that mention
+it. This is the same treatment a definition's annotation already had.
+
+What this does *not* do is check anything. Types are still optional, still
+unchecked in v0 (N4), and the arrow is a way to write a type, not a promise
+that the checker can use one. M4's checker is where the arrow starts to mean
+something; Q3's nominal rule and the codata/non-codata split are the invariants
+it has to enforce.

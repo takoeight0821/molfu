@@ -135,6 +135,14 @@ def idxOf (locals : List String) (s : String) : Option Nat :=
     | y :: ys => if y == s then some i else go (i + 1) ys
   go 0 locals
 
+/-- Every top-level name a type mentions. -/
+partial def refsTy : Ty → List String
+  | .name w => [w.text]
+  | .record fs => fs.flatMap fun (_, t) => refsTy t
+  | .tuple ts => ts.flatMap refsTy
+  | .arrow d c => refsTy d ++ refsTy c
+  | .bottom => []
+
 /-- Every top-level name an expression mentions, not counting bound ones. -/
 partial def refsExpr (locals : List String) (e : Expr) : List String :=
   match e with
@@ -147,15 +155,9 @@ partial def refsExpr (locals : List String) (e : Expr) : List String :=
   | .lam ps b => refsExpr ((ps.map (fun p => p.text)).reverse ++ locals) b
   | .exists w b => refsExpr (w.text :: locals) b
   | .one e | .all e => refsExpr locals e
+  | .annot e ty => refsExpr locals e ++ refsTy ty
   | .literal cs => cs.flatMap fun (l, r) =>
       refsExpr locals l ++ refsExpr locals r
-
-/-- Every top-level name a type mentions. -/
-partial def refsTy : Ty → List String
-  | .name w => [w.text]
-  | .record fs => fs.flatMap fun (_, t) => refsTy t
-  | .tuple ts => ts.flatMap refsTy
-  | .bottom => []
 
 /-! ## Expression serialization
 
@@ -182,6 +184,20 @@ structure Scope where
   selfRef : String → Bool
   localRef : String → Option Nat
   globalRef : String → Option String
+
+partial def serTy (sc : Scope) : Ty → String
+  | .name w =>
+      if sc.selfRef w.text then "TS"
+      else
+        match sc.globalRef w.text with
+        | some n => "T" ++ serStr n
+        | none => "T?" ++ serStr w.text
+  | .record fs =>
+      let one (f : Word × Ty) : String := serStr f.1.text ++ serTy sc f.2
+      "(r" ++ joinWith "" (sortStrs (fs.map one)) ++ ")"
+  | .tuple ts => "(p" ++ joinWith "" (ts.map (serTy sc)) ++ ")"
+  | .arrow d c => "(-> " ++ serTy sc d ++ serTy sc c ++ ")"
+  | .bottom => "_"
 
 partial def serExpr (locals : List String) (sc : Scope) (e : Expr) : String :=
   match e with
@@ -212,25 +228,13 @@ partial def serExpr (locals : List String) (sc : Scope) (e : Expr) : String :=
   | .one e => "(1" ++ serExpr locals sc e ++ ")"
   | .all e => "(*" ++ serExpr locals sc e ++ ")"
   | .fail => "F"
+  | .annot e ty => "(: " ++ serExpr locals sc e ++ serTy sc ty ++ ")"
   | .literal cs =>
       -- A codata literal is a table, not a sequence: sort the clauses so that
       -- their order in the source does not reach the hash.
       let one (c : Expr × Expr) : String :=
         serExpr locals sc c.1 ++ "=" ++ serExpr locals sc c.2
       "(L" ++ joinWith "" (sortStrs (cs.map one)) ++ ")"
-
-partial def serTy (sc : Scope) : Ty → String
-  | .name w =>
-      if sc.selfRef w.text then "TS"
-      else
-        match sc.globalRef w.text with
-        | some n => "T" ++ serStr n
-        | none => "T?" ++ serStr w.text
-  | .record fs =>
-      let one (f : Word × Ty) : String := serStr f.1.text ++ serTy sc f.2
-      "(r" ++ joinWith "" (sortStrs (fs.map one)) ++ ")"
-  | .tuple ts => "(p" ++ joinWith "" (ts.map (serTy sc)) ++ ")"
-  | .bottom => "_"
 
 /-- One declaration's content, with the component's local indices fixed by `sc`. -/
 def serDecl (sc : Scope) (d : Decl) : String :=

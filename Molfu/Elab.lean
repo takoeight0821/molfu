@@ -74,6 +74,9 @@ partial def expr (ctx : Ctx) (locals : List String) (inLiteral : Bool) (e : Expr
   | .one e => return .one (← expr ctx locals inLiteral e)
   | .all e => return .all (← expr ctx locals inLiteral e)
   | .fail => pure .fail
+  -- An ascription is surface syntax only; the core has no types
+  -- (`docs/03-codata.md` §3.7). It still takes part in the name hash.
+  | .annot e _ => expr ctx locals inLiteral e
   | .obs acc args =>
       -- The first atom is the object; the rest are applied to the projection.
       -- An accessor with no object is a clause head, not an expression.

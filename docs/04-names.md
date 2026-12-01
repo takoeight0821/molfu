@@ -100,9 +100,13 @@ type     = normalized type annotation, or "⊥" if absent
 bodies   = [ canonical body of each member, in canonical order ]
 ```
 
-A type annotation is a reference to an interface. Normalization replaces its
-display name with the interface's machine name, so the type is nominal and the
-name is mechanical. Interfaces are types, never values (`docs/03-codata.md`
+A type annotation is a reference to an interface, a tuple, a record, an arrow,
+or `⊥`. Normalization replaces display names with machine names, so the type is
+nominal and the name is mechanical. An arrow (`nili -> surema`) is serialized
+as `(-> d c)`, right-nested; a record as `(r …)` with its fields sorted; a tuple
+as `(p …)`. An ascription inside an expression is `(: e T)`, so moving a type
+from a definition's head onto the term it annotates changes nothing about the
+hash, and changing the type changes it. Interfaces are types, never values (`docs/03-codata.md`
 §3.2).
 
 `kind` is the definition's elimination rule: `data` is eliminated by

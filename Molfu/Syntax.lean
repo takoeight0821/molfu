@@ -15,6 +15,8 @@ inductive Ty where
   | name (w : Word)
   | record (fields : List (Word × Ty))
   | tuple (tys : List Ty)
+  /-- `dom -> cod`, right-associative: `a -> b -> c` is `a -> (b -> c)`. -/
+  | arrow (dom cod : Ty)
   | bottom
   deriving Repr
 
@@ -49,6 +51,9 @@ inductive Expr where
   | fail
   /-- A codata literal. Each clause is `observation = value`. -/
   | literal (clauses : List (Expr × Expr))
+  /-- `e : T`, an ascription. Surface syntax only: elaboration erases it
+  (`docs/03-codata.md` §3.7), but it is part of the name hash. -/
+  | annot (e : Expr) (ty : Ty)
   deriving Repr
 
 /-- A module item. -/
@@ -63,12 +68,18 @@ structure Module where
   items : List Item
   deriving Repr
 
-/-- Precedence, tightest last: `;` < `=` < `|` < observation < atom. -/
+/-- Precedence, tightest last: lambda and existential first, then
+`;` < `=` < `|` < `:` < observation < atom. A lambda and an existential reach
+as far right as possible, so they never need a parenthesis but always give one
+to their context. -/
 def Expr.precedence : Expr → Nat
-  | .seq _ _ => 0
-  | .eq _ _ => 1
-  | .choice _ _ => 2
-  | .obs _ _ => 3
-  | _ => 4
+  | .lam _ _ => 0
+  | .exists _ _ => 0
+  | .seq _ _ => 1
+  | .eq _ _ => 2
+  | .choice _ _ => 3
+  | .annot _ _ => 4
+  | .obs _ _ => 5
+  | _ => 6
 
 end Molfu

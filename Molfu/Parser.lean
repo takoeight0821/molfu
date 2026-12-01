@@ -140,8 +140,17 @@ mutual
       pure (.choice a b)
     else pure a
 
-  /-- `bridi ::= atom { atom }`, with exactly one field-shaped word. -/
+  /-- `bridi ::= atom { atom } [ ":" type ]`, with exactly one field-shaped
+  word. The ascription binds looser than juxtaposition and tighter than `|`. -/
   partial def parseBridi : M Expr := do
+    let e ← parseJuxtaposition
+    if ← nextIsOp .colon then do
+      bump
+      let ty ← parseType
+      pure (.annot e ty)
+    else pure e
+
+  partial def parseJuxtaposition : M Expr := do
     let es ← parseAtoms
     match es with
     | [] => failHere "expected an expression"
@@ -248,8 +257,6 @@ mutual
     let rhs ← parseEq
     pure (lhs, rhs)
 
-end
-
 /-- Zero or more term-shaped words, for a definition head. -/
 partial def parseParamsSpace : M (List Word) := do
   match ← peekWord? with
@@ -261,9 +268,16 @@ partial def parseParamsSpace : M (List Word) := do
       else failHere s!"{w.text} is field-shaped; a parameter must be term-shaped"
   | none => pure []
 
-mutual
-
+/-- `type ::= typeatom { "->" type }`: the arrow is right-associative. -/
 partial def parseType : M Ty := do
+  let a ← parseTypeAtom
+  if ← nextIsOp .arrow then do
+    bump
+    let b ← parseType
+    pure (.arrow a b)
+  else pure a
+
+partial def parseTypeAtom : M Ty := do
   match ← consume? with
   | none => failHere "expected a type, found end of input"
   | some t =>
@@ -274,10 +288,16 @@ partial def parseType : M Ty := do
           expectOp .rbrace
           pure (.record fs)
       | .op .lparen => do
+          -- `(T)` is grouping, `(T, …)` a tuple type.
           let t1 ← parseType
-          let rest ← parseTypeRest
-          expectOp .rparen
-          pure (.tuple (t1 :: rest))
+          if ← nextIsOp .comma then do
+            -- `parseTypeRest` consumes the comma itself.
+            let rest ← parseTypeRest
+            expectOp .rparen
+            pure (.tuple (t1 :: rest))
+          else do
+            expectOp .rparen
+            pure t1
       | .op .bottom => pure .bottom
       | k => failHere s!"expected a type, found {describe k}"
 
