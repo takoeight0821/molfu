@@ -95,7 +95,7 @@ For each SCC, in topological order:
 
 ```
 namegen  = 1
-kind     = "data" | "codata" | "function"
+kind     = "data" | "codata" | "function" | "interface"
 type     = normalized type annotation, or "⊥" if absent
 bodies   = [ canonical body of each member, in canonical order ]
 ```
@@ -110,7 +110,8 @@ unification, `codata` by observation, `function` by application. `function` is
 the default; `data` marks a definition whose body is a tuple or integer, and
 `codata` marks a definition whose body is a codata literal. A function
 definition is a lambda over its parameters; a codata definition is a literal,
-which elaborates to a fixpoint over a lambda.
+which elaborates to a fixpoint over a lambda. An `interface` declaration is a
+type, not a value, so it has no body: its feature vector is its field set.
 
 Since molfu has no general application, a `function` is called by storing it in
 a codata field and observing that field with arguments (`docs/99-open-questions.md`
@@ -124,6 +125,12 @@ body and a literal body have different shapes.
   (`%` is serialization notation only; it is not source syntax, so it cannot be
   confused with the codata literal's `#`.)
 - References to other SCCs become that SCC's **machine name**.
+- A reference to the SCC's own name — an interface naming itself in a field type,
+  as in `surema { kansa: nili, resta: surema }`, or a definition calling itself —
+  becomes the self marker (`S` in an expression, `TS` in a type).
+- A name this module does not define becomes `?<name>`. Only the prelude
+  vocabulary (`sumta`, `vorta`, `nili`, …) lives there; the serialization is
+  display-free for every name the module itself introduces.
 - Members are sorted by their canonical serialization, so the order in which
   they were written does not matter.
 
@@ -182,8 +189,10 @@ The lexical rules, not a reserved-word list, guarantee this.
 ## 4.9 Dedupe and collisions
 
 Two SCCs with the same serialization are the same definition. They are
-**merged**: one machine name, one ABI entry, and the manifest lists both display
-names. This is safe because molfu has no mutable state; two objects with
+**merged**: one machine name, one ABI entry, and the manifest lists all their
+display names (sorted, so declaration order does not reach the manifest).
+Because the name is a function of the serialization alone, merging is not a
+bookkeeping convenience: two identical SCCs would receive the same name anyway. This is safe because molfu has no mutable state; two objects with
 identical definitions are observationally identical.
 
 > Two codata objects with identical definitions are observationally identical,
@@ -249,3 +258,44 @@ feature set, the serialization, the length, the syllable mapping — bumps the
 version. A bump changes every name in every module. That is a deliberate,
 recorded break, not an accident. The name ABI is versioned like any other
 interface.
+
+## 4.14 Implementation (M2)
+
+`Molfu/Sha256.lean` is a hand-written FIPS 180-4 implementation and
+`Molfu/Names.lean` is the namegen pipeline; both are dependency-free like the
+rest of the implementation. The pipeline in `Names.run` is:
+
+1. `collect` — one `Decl` per named item, in source order. Program items are not
+   named. Duplicate display names are an error.
+2. Reference edges — `refsExpr` / `refsTy`, with parameters pushed onto the
+   binder stack.
+3. `closure` (Warshall) and `sccIds` — the condensation, by reachability.
+4. `nameAll` — dependency-first naming; `serialOf` tries every member
+   permutation up to `permuteLimit = 6` and keeps the least serialization, so
+   the order of members never reaches the hash.
+5. SHA-256, truncation, syllable mapping, and the manifest.
+
+Two command line views make the properties observable:
+
+```
+molfu names examples/nats.molfu      # print molfu.names.json
+molfu diff before.molfu after.molfu  # which names moved, and which did not
+```
+
+`molfu diff` prints `  d  name` for a stable name, `* d  old -> new` for a
+moved one, `-` / `+` for a name that disappeared or appeared, and exits non-zero
+when anything moved.
+
+The stability properties of §4.11 are checked by `tests/NamesTest.lean`, run by
+`lake test`. Each is a property, not a transcript: determinism, irrelevance
+(comments, layout, declaration order, display names, bound variable names,
+clause order, interface field order), locality, injectivity, shape safety, and
+dedupe. One check is a pinned golden name — `kad = 0 .` must be
+`kukoliragojat`, and its digest is fixed too. That check exists to make an
+accidental change to the algorithm fail loudly: if it fires, bump `namegen`
+(§4.13) rather than editing the golden value.
+
+Still open on this side of the boundary: the manifest's `source` field is empty
+(positions are dropped during normalization, so §4.4 makes it a tool concern),
+and name generation currently treats the prelude vocabulary as fixed, external
+text rather than resolving it against a real prelude module (M5).

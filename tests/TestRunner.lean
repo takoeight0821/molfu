@@ -5,6 +5,7 @@ Run with `lake test`.
 -/
 
 import Molfu
+import tests.NamesTest
 
 open Molfu
 
@@ -115,6 +116,7 @@ def tests : List (String × Bool) :=
     ("rt accessor first", roundTrips "kad = kansa ba be ."),
     ("rt items", roundTrips "kad = 0 . be = 1 ."),
     ("rt tag", roundTrips "kad : nili \"tag\" = 0 .") ]
+  ++ Molfu.Tests.tests
 
 def main : IO UInt32 := do
   let mut total := 0

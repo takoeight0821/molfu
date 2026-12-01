@@ -8,9 +8,9 @@ of a word is determined by its spelling — but not Lojban's rules. The rules
 here are our own, chosen for convenience. A word's spelling decides one thing
 only: whether it is a **field** (observed) or a **term** (bound).
 
-Status: **specification draft (v0)**, with M1 implemented in Lean 4. `docs/` is
-the normative spec and is subject to change. The implementation covers words,
-lexing, parsing, and printing; elaboration and evaluation are next.
+Status: **specification draft (v0)**, with M1 (words, lexer, parser, printer)
+and M2 (namegen) implemented in Lean 4. `docs/` is the normative spec and is
+subject to change. Type checking and evaluation are next.
 
 ## Three pillars
 
@@ -51,9 +51,12 @@ tests/      the checks run by `lake test`
 examples/   sample programs
 ```
 
-The first milestone, **M1**, is words, lexing, parsing, and printing. It is
-built. `docs/04-names.md` describes **M2** (namegen), the design's riskiest
-part, which needs no type checker.
+Two milestones are built. **M1** is words, lexing, parsing, and printing.
+**M2** is namegen: the mechanical identifier pipeline of `docs/04-names.md`,
+including a hand-written SHA-256. M2 needs no type checker, so it could settle
+the design's riskiest question before typing existed: renaming a word may not
+move any machine name, and changing a definition may move only itself and its
+callers.
 
 ## Building
 
@@ -61,12 +64,14 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # word shapes, lexing, parsing, parse/print round trips
+lake test       # 84 checks: words, lexing, parsing, round trips, namegen
 
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
 lake exe molfu pretty examples/stream.molfu
 lake exe molfu pretty examples/nats.molfu
+lake exe molfu names examples/nats.molfu       # the name manifest
+lake exe molfu diff a.molfu b.molfu            # which machine names moved
 ```
 
 | Module | Role |
@@ -77,7 +82,10 @@ lake exe molfu pretty examples/nats.molfu
 | `Molfu/Syntax.lean` | `Expr`, `Ty`, `Item`, `Module` |
 | `Molfu/Parser.lean` | hand-written recursive descent |
 | `Molfu/Pretty.lean` | printer, used by the round-trip checks |
+| `Molfu/Names.lean` | namegen: normalization, SCCs, feature vectors, manifest |
+| `Molfu/Sha256.lean` | hand-written SHA-256 |
 | `tests/TestRunner.lean` | the checks |
+| `tests/NamesTest.lean` | the namegen stability properties |
 
 ## Naming
 
