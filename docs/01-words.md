@@ -42,7 +42,7 @@ The shape is a **grammar category**, not just a convention. It is what lets the
 parser tell an observation from an application without a symbol table: the head
 of `kansa(kad)` is field-shaped, so it is an observation; the head of
 `panen(ban)` is term-shaped, so it is an application. The same signal tells a
-copattern clause from a runtime equation: `kansa(kad) = 0` is a clause, because
+copattern clause from a runtime equation: `kansa(#) = 0` is a clause, because
 `kansa` is field-shaped. See `docs/03-codata.md` and `docs/05-grammar.md`.
 
 The split is **kind**, not provenance. A field is a label that is observed; a

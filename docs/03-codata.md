@@ -45,19 +45,30 @@ are closed in the sense that a field set cannot be extended after declaration.
 ## 3.3 Objects
 
 An object is a codata value. It is defined by a set of copattern clauses: one
-per field, giving the field's value.
+per field, giving the field's value. The clauses are written in a braced
+literal. The hole `#` stands for the object being defined.
 
 ```
-kad : surema = kansa(kad) = 0 ; resta(kad) = kad
+kad : surema = { kansa(#) = 0 ; resta(#) = # }
 ```
 
 Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
 
-- The left side of each clause is an **observation** of the object being
-  defined: a field applied to the object's name.
+- Each clause is `field(target) = value`, where `target` is `#` or another
+  observation of `#`. The outermost observation names the field being defined;
+  the target is the object it is defined on. The first projection in the path
+  is the field the clause refines.
+- `#` is the object being defined. It may appear on the left side (as the
+  target) and on the right side (as the object).
+- The clauses are separated by `;`.
 - The right side is the field's value. It may be a choice; see §3.5.
 - Every field of the interface must have a clause. A missing clause is an
   error; an extra clause is an error.
+- The literal's type is the interface whose field set matches the set of first
+  projections in its clauses. The definition's type annotation resolves an
+  ambiguity.
+- The literal is an expression. It can be stored in a tuple, passed to a
+  function, returned, or stored in a field.
 - The object's name is a **term-shaped** word, like any other user binding. It
   gets a mechanical name in the ABI.
 
@@ -68,50 +79,10 @@ field-shaped, so the parser already knows it is a clause and not a runtime
 equation. No type checker is needed for the discrimination. §3.1's rule still
 holds — a codata value never appears on either side of a *runtime* `=`.
 
-The object is recursive: `resta(kad)` is `kad` itself. This is how streams and
-infinite structures are written.
-
-### Literal form
-
-A codata value can also be written as a **literal**: a braced table of clauses.
-The hole `#` stands for the object being defined.
-
-```
-{ kansa(#) = 0 ; resta(#) = # }
-```
-
-Reads: "an object whose `kansa` is 0 and whose `resta` is the object itself."
-
-- Each clause is `field(target) = value`, where `target` is `#` or another
-  observation of `#`. The outermost observation names the field being defined;
-  the target is the object it is defined on. The first projection in the path
-  is the field the clause refines.
-- `#` is the object being defined. It may appear on the left side (as the
-  target) and on the right side (as the object).
-- The clauses are separated by `;`.
-- The literal's type is the interface whose field set matches the set of first
-  projections in its clauses. If several interfaces match, annotate the
-  definition's type.
-- The literal is an expression. It can be stored in a tuple, passed to a
-  function, returned, or stored in a field.
-
-The named form is sugar for a literal: the object's name replaces `#`.
-
-```
-kad : surema = { kansa(#) = 0 ; resta(#) = # }
-```
-
-is the same object as
-
-```
-kad : surema = kansa(kad) = 0 ; resta(kad) = kad
-```
-
-The braced form is the explicit literal; the unbraced form is kept for
-readability when the object is named. Both are codata values; neither is a
-lambda. The literal's clauses are copattern clauses, not equations, exactly as
-in the unbraced form. `#` is valid only inside a literal; outside one it is a
-parse error.
+The object is recursive: `resta(#)` is `#` itself. This is how streams and
+infinite structures are written. `#` is valid only inside a literal; outside
+one it is a parse error. A codata definition's right side is a literal; an
+unbraced sequence of equations is not a codata definition.
 
 ## 3.4 Observation
 
@@ -133,7 +104,7 @@ Observation is **lazy**: nothing is computed until a field is observed. Defining
 A field's value may be a choice:
 
 ```
-kad : surema = kansa(kad) = 1 2 ; resta(kad) = kad
+kad : surema = { kansa(#) = 1 2 ; resta(#) = # }
 ```
 
 The field `kansa` has two candidate values. Observing it must produce one value,
@@ -162,7 +133,7 @@ A codata value is a value. It can be:
 - **passed to a function**: `xanpan ban = panen(kad, ban)`.
 - **returned from a function**: `makad ban = (kad, ban)`.
 - **stored in a codata field**: `vara { nervo: surema }` and
-  `vad : vara = nervo(vad) = kad`.
+  `vad : vara = { nervo(#) = kad }`.
 - **written inline**: `({ kansa(#) = 0 ; resta(#) = # }, 1)` is a tuple whose
   first element is a literal.
 
@@ -222,9 +193,9 @@ observation diverges will diverge.
 ```
 surema { kansa: nili, resta: surema }
 
-nat : surema = kansa(nat) = 0 ; resta(nat) = nat
+nat : surema = { kansa(#) = 0 ; resta(#) = # }
 
-natsun ban : surema = kansa(natsun(ban)) = ban ; resta(natsun(ban)) = natsun(sumi(ban, 1))
+natsun ban : surema = { kansa(#) = ban ; resta(#) = natsun(sumi(ban, 1)) }
 
 !{kansa(natsun(0))}            -- 0
 !{kansa(resta(natsun(0)))}     -- 1
@@ -254,6 +225,6 @@ The same object as a literal, written inline:
 !{kansa({ kansa(#) = 0 ; resta(#) = # })}   -- 0
 ```
 
-The literal is an expression; it is observed immediately. The named form and the
-literal form denote the same object, and the literal can be stored wherever a
-value can.
+The literal is an expression; it is observed immediately. A literal denotes the
+same object whether it is bound to a name or written inline, and it can be
+stored wherever a value can.

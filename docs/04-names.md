@@ -96,15 +96,18 @@ bodies   = [ canonical body of each member, in canonical order ]
 ```
 
 `kind` is the definition's elimination rule: `data` is eliminated by
-unification, `codata` by observation, `function` by application. In v0 every
-definition is a lambda, so `function` is the default; `data` marks a definition
-whose body is a tuple or integer, and `codata` marks an object defined by
-copattern clauses.
+unification, `codata` by observation, `function` by application. `function` is
+the default; `data` marks a definition whose body is a tuple or integer, and
+`codata` marks a definition whose body is a codata literal. A function
+definition is a lambda over its parameters; a codata definition is a literal,
+which elaborates to a fixpoint over a lambda.
 
 `bodies` is the interesting part:
 
 - Each member's body is serialized with local binders as de Bruijn indices.
-- References to members of the same SCC become local indices (`#0`, `#1`, …).
+- References to members of the same SCC become local indices (`%0`, `%1`, …).
+  (`%` is serialization notation only; it is not source syntax, so it cannot be
+  confused with the codata literal's `#`.)
 - References to other SCCs become that SCC's **machine name**.
 - Members are sorted by their canonical serialization, so the order in which
   they were written does not matter.

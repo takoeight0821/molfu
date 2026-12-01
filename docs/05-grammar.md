@@ -111,13 +111,17 @@ observation ::= field "(" ( "#" | observation ) ")"
 - Application is curried: `f(a, b)` is `f(a)(b)`. Application is postfix and
   left-associative: `f(a)(b)` is `(f(a))(b)`.
 - A definition head must be term-shaped. A field-shaped head is not a
-  definition; it is a field declaration (an interface or a clause). The shape
-  is a grammar category, not a readability convention.
+  definition; it is a field declaration in an interface. The shape is a grammar
+  category, not a readability convention.
 - `{ clause ; … }` is a **codata literal**. Its `#` is the object being defined;
   each clause is an observation of `#`. The literal is an expression, so it can
   be stored, passed, returned, or observed. An interface declaration is an
   item; a literal is an expression. The position decides which brace form is
   meant.
+- A codata definition's right side is a literal. The unbraced form
+  `kad = kansa(kad) = 0 ; resta(kad) = kad` is not a codata definition: its head
+  is term-shaped, so it is a function definition whose body is a sequence of
+  equations.
 - `#` is valid only inside a literal. Outside one it is a parse error.
 
 ## 5.4 Ambiguities and how they are resolved
