@@ -82,21 +82,19 @@ small-step proof or a cost model, which is M4 work, not a design question. See
 
 ## Q6. Display names as the source handle
 
-**Resolved: keep display names as the source handle.** Display names are
-human-chosen metadata; they are erased from the ABI. The alternative —
-anonymous definitions referenced by structural anchor — would make source
-unreadable and would duplicate the machine name's job in the editor. The
-empirical question (is renaming frequent?) is a usability measurement, not a
-blocker: renaming a display name never changes the ABI, which is the point. The
-measurement is deferred; the design choice is made. See `docs/04-names.md` §4.1.
+**Superseded by Q13.** This resolution kept a human-chosen *display name* in the
+source, erased from the ABI. Q13 removes the concept: the word a programmer
+writes is a **handle** that the checker replaces, not a name that survives in
+metadata. The reason Q6 rejected anonymous definitions still stands — a
+reference needs a spelling — but the spelling is now a placeholder rather than a
+name. See `docs/04-names.md` §4.1.
 
 ## Q7. Name length
 
-**Resolved as a design choice: six syllables default, per-module length.** The
-default is about 42.5 bits, comfortable for 10^5 definitions. A module can raise
-the length; truncation collisions are errors resolved by tags or a longer name.
-The definition-count distribution of real modules is a measurement for later; the
-design does not depend on it. See `docs/04-names.md` §4.8 and §4.9.
+**Superseded by Q14.** The answer is no longer "six syllables of hash plus a
+terminator": a name is `root + affix + digest(6 syllables) + terminator`, about
+42.5 bits of digest, and a collision grows the digest by a syllable instead of
+being an error. See `docs/04-names.md` §4.8 and §4.9.
 
 ## Q8. Place structure and argument order
 
@@ -213,3 +211,81 @@ unchecked in v0 (N4), and the arrow is a way to write a type, not a promise
 that the checker can use one. M4's checker is where the arrow starts to mean
 something; Q3's nominal rule and the codata/non-codata split are the invariants
 it has to enforce.
+
+## Q13. Handles instead of display names
+
+**Resolved: delete display names; derive field names too.**
+
+The previous design had two layers: a human-chosen display name and a derived
+machine name (`docs/04-names.md` §4.1). The display name was "metadata", which
+sounds harmless and is not: it is a name that the compiler does not check, so
+the source can say one thing and the ABI another, and no tool notices. Removing
+the layer removes the failure mode.
+
+What replaces it is a single kind of word in a binding position, a **handle**.
+A handle is a placeholder with no meaning at all; it has to be a word of the
+right shape and be used consistently, and that is the whole of its contract.
+The workflow is:
+
+1. write the program using any handles you like,
+2. `molfu check` — for each handle, the name it should have been,
+3. `molfu resolve` — the same program with the names in place.
+
+A module is canonical when `resolve` is the identity on it. Nothing else in the
+language depends on the spelling: elaboration and evaluation consume the
+structure, and the name hash erases handles before it starts (§4.4).
+
+The same question for **fields** has the same answer, and it needs one extra
+rule. A field has no body, so its content is its type and its position in its
+interface. Canonical field order is therefore the order of the field types,
+which is only well defined if no two fields of one interface share a type:
+
+> an interface may not declare two fields of the same type.
+
+With that rule, a field's identity is `(interface, type)`, its name is derived
+like any other (`docs/04-names.md` §4.10), and an observation is a *check*
+rather than a lookup: the handle in field position must resolve to the derived
+name. So the handles in `# kansa = 0` and in `kad kansa` are checked exactly
+the same way as binding handles.
+
+The cost is real and is accepted: the canonical source is unreadable, because
+every identifier is a derived word. The source a human edits is the handle
+source, which is readable, and it is not the ABI. `resolve` is the bridge.
+
+## Q14. Morphological name derivation
+
+**Resolved: adopt the structural-signature scheme, with molfu's own tables.**
+
+The proposal (Morphograph draft 0.1) is adopted in outline: signature from the
+AST and the call graph, normalization, compression, morphological encoding,
+and a certificate that keeps the full structure next to the short name. The
+parts molfu changes, and why:
+
+1. **No BLAKE3.** The implementation has no dependencies Q10-style, so the hash
+   stays the hand-written SHA-256 (`Molfu/Sha256.lean`). The digest is read as
+   base-85 digits over the 85 `CV` syllables of the word language, not as 5-bit
+   chunks: 5 bits do not divide the syllable set, and reading 6.4 bits per
+   syllable uses the alphabet exactly.
+2. **The name has a readable prefix.** `root + affix` encode kind, recursion,
+   arity, and branching, so `kat…` is a codata definition of arity two and
+   `ne…` is a recursive interface. This is the "meaning" the plain hash lacked.
+   `docs/04-names.md` §4.8 has the tables.
+3. **A digest collision grows the digest.** The draft fixed the visible name and
+   extended on collision; that is kept, and it is why truncation is no longer
+   an error. Injectivity is by construction: a collision costs one syllable.
+4. **Types are references, not structures.** Type annotations still enter the
+   hash, but nominally: an interface is hashed once and referred to by name
+   (Q3). Hashing the full type structure at every use would duplicate the
+   interface's own name and make a name change propagate for no information.
+5. **No effect signature.** molfu is pure (Q10); `E_f` has nothing to describe.
+   If effects ever arrive, the slot is there and the version bumps.
+6. **The digest stays transitive.** The draft's principle 4 ("only the function
+   and its direct call structure") would avoid cascading renames by making a
+   name blind to its callees' implementations. molfu keeps content addressing:
+   a callee's name is inside the caller's serialization (Q-small locality), and
+   `molfu diff` is how a cascade is inspected rather than prevented. The
+   `root + affix` prefix is what stays stable and readable through it.
+
+`namegen = 2` implements items 1–3; item 4 was already true of `namegen = 1`;
+item 5 is vacuous. The certificate is the manifest of `docs/04-names.md` §4.14,
+and `check`/`resolve` are §4.13 (M3.5).

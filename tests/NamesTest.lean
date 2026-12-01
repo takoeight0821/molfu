@@ -12,12 +12,12 @@ namespace Molfu.Tests
 
 open Molfu
 
-/-- Display to machine name, sorted by display name. -/
+/-- Handle to name, sorted by handle. -/
 def nameMap (src : String) : Except String (List (String × String)) :=
   match Names.runSource src with
   | .error e => .error e
   | .ok r =>
-      let pairs := r.byDisplay
+      let pairs := r.byHandle
       let rec ins (p : String × String) : List (String × String) → List (String × String)
         | [] => [p]
         | q :: qs =>
@@ -27,22 +27,40 @@ def nameMap (src : String) : Except String (List (String × String)) :=
         | p :: ps => ins p (sort ps)
       .ok (sort pairs)
 
-/-- The generated names of a module, ignoring display names. -/
+/-- The generated names of a module, ignoring handles. -/
 def nameSet (src : String) : Except String (List String) :=
   match nameMap src with
   | .error e => .error e
   | .ok pairs => .ok (Names.sortStrs (pairs.map (·.2)))
 
-/-- Renaming every display name consistently must not move any machine name. -/
+/-- Renaming every handle consistently must not move any machine name. -/
 def sameNames (a b : String) : Bool :=
   match nameSet a, nameSet b with
   | .ok x, .ok y => x == y
   | _, _ => false
 
-def nameOf (src display : String) : Option String :=
+def nameOf (src handle : String) : Option String :=
   match nameMap src with
   | .error _ => none
-  | .ok pairs => (pairs.find? (fun p => p.1 == display)).map (·.2)
+  | .ok pairs => (pairs.find? (fun p => p.1 == handle)).map (·.2)
+
+/-- The default name is root + affix + six digest syllables + a terminator. -/
+def nameLenOk (src : String) : Bool :=
+  match nameMap src with
+  | .error _ => false
+  | .ok [] => false
+  | .ok pairs => pairs.all fun (_, n) => n.length == 2 + 2 + 2 * Names.digestLen + 1
+
+def namesHaveLen (src : String) : Bool :=
+  match nameMap src with
+  | .error _ => false
+  | .ok pairs => pairs.all fun (_, n) => n.length == 17
+
+/-- The first syllable of a definition's name. -/
+def prefixIs (src display head : String) : Bool :=
+  match nameOf src display with
+  | some n => n.startsWith head && n.length > head.length
+  | none => false
 
 /-- Every generated name is a term-shaped word (§4.11 shape safety). -/
 def allNamesAreWords (src : String) : Bool :=
@@ -126,14 +144,14 @@ def namesTests : List (String × Bool) :=
     ("names: types", differs "kad : nili = 0 ." "kad : banu = 0 ." "kad" "kad"),
     ("names: kinds", differs "kad = 0 ." "kad = { # kansa = 0 } ." "kad" "kad"),
     -- what is erased
-    ("names: parameter names", sameNames "kad ba = ba ." "kad be = be ."),
+    ("names: parameter handles", sameNames "kad ba = ba ." "kad be = be ."),
     ("names: clause order",
       sameNames "kad = { # kansa = 0 ; # resta = # } ."
                 "kad = { # resta = # ; # kansa = 0 } ."),
     ("names: interface field order",
       sameNames "surema { kansa: nili, resta: surema } ."
                 "surema { resta: surema, kansa: nili } ."),
-    ("names: bound variable names",
+    ("names: bound variable handles",
       sameNames "kad = \\ba -> ba ." "kad = \\be -> be ."),
     -- recursion
     ("names: mutual recursion is one group",
@@ -143,19 +161,31 @@ def namesTests : List (String × Bool) :=
     -- shape safety and injectivity
     ("names: all names are words", allNamesAreWords streamSrc),
     ("names: names are distinct", namesAreDistinct streamSrc),
-    ("names: name length",
-      match nameOf "kad = 0 ." "kad" with
-      | some n => n.length == 13
-      | none => false),
-    -- the golden name: `namegen = 1` is pinned on purpose
+    -- the morphology: root says kind and recursion, affix says arity/branching
+    ("names: length is root + affix + digest + terminator", nameLenOk "kad = 0 ."),
+    ("names: every name has the same length", namesHaveLen streamSrc),
+    ("names: root data", prefixIs "kad = 0 ." "kad" "da"),
+    ("names: root function", prefixIs "kad = \\ba -> ba ." "kad" "fa"),
+    ("names: root codata", prefixIs "kad = { # kansa = 0 } ." "kad" "ka"),
+    ("names: root interface", prefixIs "surema { kansa: nili } ." "surema" "na"),
+    ("names: root interface recursive",
+      prefixIs "surema { kansa: nili, resta: surema } ." "surema" "ne"),
+    ("names: root function recursive",
+      prefixIs "kad = kad ." "kad" "fe"),
+    ("names: affix arity 1", prefixIs "kad ba = ba ." "kad" "fata"),
+    ("names: affix arity 2", prefixIs "kad ba be = ba ." "kad" "faka"),
+    ("names: affix arity 4+", prefixIs "kad ba be bu bi = ba ." "kad" "fama"),
+    ("names: affix branching 1", prefixIs "kad = 0 | 1 ." "kad" "fape"),
+    ("names: affix branching 3+", prefixIs "kad = 0 | 1 | 2 | 3 ." "kad" "fapo"),
+    -- the golden name: `namegen = 2` is pinned on purpose
     ("names: golden",
       match nameOf "kad = 0 ." "kad" with
-      | some n => n == "kukoliragojat"
+      | some n => n == "dapavicubuzikevax"
       | none => false),
     ("names: digest is stable",
       match Names.runSource "kad = 0 ." with
       | .ok r => (r.groups.headD Names.Group.empty).digest ==
-          "c3a0fcf389ac9eed7bc4337efaca2b12363675791d12eead2aea3fc97ddf5db5"
+          "ec85778565e06f65ae211a7cbba450b37a56fc7fb7e3244b6b75f39826923918"
       | .error _ => false) ]
 
 end Molfu.Tests

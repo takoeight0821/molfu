@@ -1,14 +1,16 @@
 /-
 namegen: the mechanical identifiers of `docs/04-names.md`.
 
-The pipeline is: collect the top-level declarations, resolve display names into
-a reference graph, condense that graph into strongly connected components, and
+The pipeline is: collect the top-level declarations, resolve handles into a
+reference graph, condense that graph into strongly connected components, and
 hash each component in dependency order. A component's serialization mentions
-only its own members (as local indices) and the machine names of the components
-it references, so a name depends on a declaration's content and its transitive
-callees — never on comments, display names, positions, or declaration order.
+only its own members (as local indices) and the names of the components it
+references, so a name depends on a declaration's content and its transitive
+callees — never on comments, handles, positions, or declaration order.
 
-`namegen = 1` is part of every serialization (`docs/04-names.md` §4.13).
+The word itself is morphological (`docs/04-names.md` §4.8): a root for the kind
+and the recursion, an affix for the arity and the branching, six digest
+syllables, and a terminator. `namegen = 2` is part of every serialization.
 -/
 
 import Molfu.Syntax
@@ -21,7 +23,7 @@ namespace Molfu.Names
 open Molfu (Expr Ty Item Module Word)
 
 /-- The version of the algorithm. Bumping it renames everything. -/
-def version : Nat := 1
+def version : Nat := 2
 
 /-! ## Serialization primitives
 
@@ -81,9 +83,9 @@ def Kind.label : Kind → String
   | .function => "function"
   | .iface => "interface"
 
-/-- A top-level declaration. The display name is metadata and is never hashed. -/
+/-- A top-level declaration. The handle is never hashed. -/
 structure Decl where
-  display : String
+  handle : String
   params : List String
   ty : Option Ty
   tag : Option String
@@ -93,7 +95,7 @@ structure Decl where
   deriving Repr
 
 def Decl.empty : Decl where
-  display := ""
+  handle := ""
   params := []
   ty := none
   tag := none
@@ -115,15 +117,15 @@ def collect (m : Module) : Except String (List Decl) := do
   for item in m.items do
     match item with
     | .defn head params ty tag body =>
-        out := out ++ [{ display := head.text, params := params.map (·.text), ty,
+        out := out ++ [{ handle := head.text, params := params.map (·.text), ty,
                          tag, body, fields := [], kind := bodyKind body }]
     | .iface name fields =>
-        out := out ++ [{ display := name.text, params := [], ty := none,
+        out := out ++ [{ handle := name.text, params := [], ty := none,
                          tag := none, body := .fail, fields, kind := .iface }]
     | .program _ => pure ()
-  let names := out.map (·.display)
+  let names := out.map (·.handle)
   if names.eraseDups.length != names.length then
-    throw "two declarations share a display name"
+    throw "two declarations share a handle"
   return out
 
 /-! ## The reference graph -/
@@ -179,7 +181,7 @@ when it is a member at position `k`, and `globalRef s = some n` when it is a
 name this module defines in another component, with machine name `n`. A
 component's own name may occur inside the component itself, as in
 `surema { kansa: nili, resta: surema }`; that occurrence is written `S`, never
-the display name. -/
+the handle. -/
 structure Scope where
   selfRef : String → Bool
   localRef : String → Option Nat
@@ -297,27 +299,100 @@ def consonants : Array Char :=
 
 def vowels : Array Char := #['a', 'e', 'i', 'o', 'u']
 
-/-- 85 syllables, then a final consonant. -/
-def nameSpace : Nat := 85 ^ 6 * 17
+/-! A name is `root + affix + digest + terminator` (`docs/04-names.md` §4.8).
 
-/-- Six open syllables plus a final consonant: a term-shaped word, ~42.5 bits. -/
-def wordOfDigest (bytes : ByteArray) : String := Id.run do
-  let be (i : Nat) : Nat :=
-    (bytes[i * 4]!.toNat <<< 24) + (bytes[i * 4 + 1]!.toNat <<< 16)
-      + (bytes[i * 4 + 2]!.toNat <<< 8) + bytes[i * 4 + 3]!.toNat
-  let n := (be 0 <<< 32) + be 1
-  let mut rest := n % nameSpace
+| part | syllables | what it says |
+|---|---|---|
+| root | 1 | kind × recursion: the broad structure |
+| affix | 1 | arity bucket × branching bucket |
+| digest | 6 | the hash, base 85; grows by one on collision |
+| terminator | 1 consonant | makes the word term-shaped |
+
+The digest covers `85 ^ 6 * 17 ≈ 2 ^ 42.5` names; when two different
+serializations land on one name the digest grows by a syllable, so a collision
+costs length rather than correctness. -/
+
+/-- The root table: consonant by kind, vowel `a` plain and `e` recursive. -/
+def rootSyllables : Array String := #["da", "de", "ka", "ke", "fa", "fe", "na", "ne"]
+
+def rootOf (kind : Kind) (recursive : Bool) : String :=
+  let c := match kind with
+    | .data => 0
+    | .codata => 1
+    | .function => 2
+    | .iface => 3
+  rootSyllables.getD (2 * c + (if recursive then 1 else 0)) "da"
+
+/-- The affix consonant is the arity: `p` 0, `t` 1, `k` 2, `s` 3, `m` four or
+more. The affix vowel is the branching: `a` 0, `e` 1, `i` 2, `o` three or more.
+So a prefix such as `kat` reads "codata, arity two, one branch". -/
+def arityConsonants : Array Char := #['p', 't', 'k', 's', 'm']
+
+def branchVowels : Array Char := #['a', 'e', 'i', 'o']
+
+def affixOf (arity branches : Nat) : String :=
+  (arityConsonants.getD (min arity 4) 'p').toString
+    ++ (branchVowels.getD (min branches 3) 'a').toString
+
+/-- The hash, as a number. -/
+def digestNat (bytes : ByteArray) : Nat := Id.run do
+  let mut n := 0
+  for b in bytes do
+    n := n * 256 + b.toNat
+  return n
+
+/-- `digestLen` base-85 syllables, then a terminator consonant. -/
+def tailOf (n : Nat) (digestLen : Nat) : String := Id.run do
+  let mut rest := n
   let mut s := ""
-  for _ in [0:6] do
+  for _ in [0:digestLen] do
     let i := rest % 85
     rest := rest / 85
     s := s.push (consonants[i / 5]!)
     s := s.push (vowels[i % 5]!)
   return s.push (consonants[rest % 17]!)
 
-/-- The machine name of a serialized component. -/
-def nameOf (serial : String) : String :=
-  wordOfDigest (Sha256.digest serial.toUTF8)
+/-- The default digest length. Collisions grow it (`run`). -/
+def digestLen : Nat := 6
+
+/-- The machine name of one component. -/
+def wordOf (kind : Kind) (recursive : Bool) (arity branches : Nat) (n : Nat)
+    (len : Nat) : String :=
+  rootOf kind recursive ++ affixOf arity branches ++ tailOf n len
+
+/-- The structural signature of a component: what the root and the affix say.
+
+`arity` and `branches` are quantized into the affix (`docs/04-names.md` §4.8), so
+they are structural facts a reader can recover from the word. `calls` is the
+number of other components the component references; it is recorded in the
+manifest, not in the word, because the digest already covers it. -/
+structure Feat where
+  kind : Kind
+  recursive : Bool
+  arity : Nat
+  branches : Nat
+  calls : Nat
+  deriving Repr
+
+def Feat.empty : Feat :=
+  { kind := .function, recursive := false, arity := 0, branches := 0, calls := 0 }
+
+def sumNats (xs : List Nat) : Nat := xs.foldl (· + ·) 0
+
+/-- The number of `|` nodes: the branching factor of the body. -/
+partial def branchesOf (e : Expr) : Nat :=
+  match e with
+  | .choice a b => 1 + branchesOf a + branchesOf b
+  | .seq a b | .eq a b => branchesOf a + branchesOf b
+  | .tuple es => sumNats (es.map branchesOf)
+  | .obs _ args => sumNats (args.map branchesOf)
+  | .lam _ b => branchesOf b
+  | .exists _ b => branchesOf b
+  | .one e => branchesOf e
+  | .all e => branchesOf e
+  | .annot e _ => branchesOf e
+  | .literal cs => sumNats (cs.flatMap fun c => [branchesOf c.1, branchesOf c.2])
+  | .var _ | .int _ | .self | .fail => 0
 
 /-! ## The module -/
 
@@ -325,25 +400,28 @@ def nameOf (serial : String) : String :=
 structure Group where
   /-- Machine name. -/
   name : String
-  /-- Display names, metadata only. -/
-  display : List String
+  /-- The handles that resolved here, metadata only. -/
+  handles : List String
   kind : Kind
   ty : Option String
   serial : String
   digest : String
+  /-- The structural signature, as the manifest records it. -/
+  feat : Feat
   deriving Repr
 
 namespace Group
 
 /-- A placeholder group, used only where a total lookup is needed. -/
 def empty : Group :=
-  { name := "", display := [], kind := .function, ty := none, serial := "", digest := "" }
+  { name := "", handles := [], kind := .function, ty := none, serial := "",
+    digest := "", feat := Feat.empty }
 
 end Group
 
 structure Result where
-  /-- Display name to machine name. -/
-  byDisplay : List (String × String)
+  /-- Handle to name. -/
+  byHandle : List (String × String)
   groups : List Group
   /-- `molfu.names.json`, in `docs/04-names.md` §4.12. -/
   manifest : String
@@ -353,10 +431,11 @@ structure Ctx where
   decls : List Decl
   groups : List (List Nat)
   edges : List (List Nat)
+  feats : List Feat
 
-/-- The index of a declaration, by display name. -/
+/-- The index of a declaration, by handle. -/
 def Ctx.declOf (ctx : Ctx) (s : String) : Option Nat :=
-  (List.range ctx.decls.length).find? fun i => (ctx.decls.getD i Decl.empty).display == s
+  (List.range ctx.decls.length).find? fun i => (ctx.decls.getD i Decl.empty).handle == s
 
 /-- The component containing a declaration. -/
 def Ctx.groupOf (ctx : Ctx) (i : Nat) : Option Nat :=
@@ -380,9 +459,9 @@ def serialOf (ctx : Ctx) (named : List (Nat × String)) (k : Nat) (g : List Nat)
       throw "namegen: a component was named before its dependency"
   let scOf (ord : List Nat) : Scope := {
     selfRef := fun s => g.any fun i =>
-      (ctx.decls.getD i Decl.empty).display == s
+      (ctx.decls.getD i Decl.empty).handle == s
     localRef := fun s => ord.findIdx? fun i =>
-      (ctx.decls.getD i Decl.empty).display == s
+      (ctx.decls.getD i Decl.empty).handle == s
     globalRef := fun s =>
       match ctx.declOf s with
       | none => none
@@ -400,9 +479,13 @@ def serialOf (ctx : Ctx) (named : List (Nat × String)) (k : Nat) (g : List Nat)
   | [] => throw "namegen: an empty component"
   | v :: rest => return rest.foldl (fun best w => if strLt w best then w else best) v
 
-/-- Assign a name to every component, dependencies first. -/
+/-- Assign a name to every component, dependencies first.
+
+`registry` maps every name already given to the serialization that earned it, so
+a name taken by a *different* serialization grows the digest instead of
+colliding (`docs/04-names.md` §4.9). -/
 partial def nameAll (ctx : Ctx) (pending : List Nat) (named : List (Nat × String))
-    (fuel : Nat) : Except String (List (Nat × String)) := do
+    (registry : List (String × String)) (fuel : Nat) : Except String (List (Nat × String)) := do
   match pending with
   | [] => return named
   | _ =>
@@ -417,9 +500,21 @@ partial def nameAll (ctx : Ctx) (pending : List Nat) (named : List (Nat × Strin
           | some k =>
               let g := ctx.groups.getD k []
               let serial ← serialOf ctx named k g
-              let name := nameOf serial
-              nameAll ctx (pending.filter (· != k))
-                (named ++ [(k, name)]) f
+              let ft := ctx.feats.getD k Feat.empty
+              let n := digestNat (Sha256.digest serial.toUTF8)
+              let rec pick : Nat → Nat → Except String (String × Nat)
+                | _, 0 => throw "namegen: no free name"
+                | len, tries + 1 =>
+                    let nm := wordOf ft.kind ft.recursive ft.arity ft.branches n len
+                    match registry.findIdx? (fun e => e.1 == nm) with
+                    | none => return (nm, len)
+                    | some i =>
+                        if (registry.getD i ("", "")).2 == serial then
+                          return (nm, len)
+                        else pick (len + 1) tries
+              let (name, _len) ← pick digestLen 64
+              nameAll ctx (pending.filter (· != k)) (named ++ [(k, name)])
+                (registry ++ [(name, serial)]) f
 
 /-- Escape a string for JSON. -/
 def jsonStr (s : String) : String :=
@@ -437,7 +532,7 @@ def jsonStr (s : String) : String :=
 def run (m : Module) : Except String Result := do
   let decls ← collect m
   let n := decls.length
-  let names := decls.map (·.display)
+  let names := decls.map (·.handle)
   let refsOf (d : Decl) : List String :=
     (if d.kind == .iface then [] else refsExpr d.params.reverse d.body)
       ++ (match d.ty with | some t => refsTy t | none => [])
@@ -446,46 +541,57 @@ def run (m : Module) : Except String Result := do
     (refsOf d).filterMap fun r => names.findIdx? (· == r)
   let reach := closure n edges
   let groups := groupByScc n (sccIds n reach)
-  let ctx : Ctx := { decls, groups, edges }
-  let named ← nameAll ctx (List.range groups.length) [] (n + 2)
-  -- Every name must be a distinct serialization.
+  -- The structural signature of each component, for the root and the affix.
+  let feats : List Feat := groups.map fun g =>
+    let d0 : Decl := decls.getD (g.headD 0) Decl.empty
+    { kind := d0.kind
+      recursive := g.length > 1 || g.any fun i => (edges.getD i []).contains i
+      arity := g.foldl (fun acc i => max acc (decls.getD i Decl.empty).params.length) 0
+      branches := g.foldl (fun acc i => acc + branchesOf (decls.getD i Decl.empty).body) 0
+      calls := 0 }
+  let ctx : Ctx := { decls, groups, edges, feats }
+  let named ← nameAll ctx (List.range groups.length) [] [] (n + 2)
   let mut groupsOut : List Group := []
   for k in List.range groups.length do
     let g := groups.getD k []
     let name := (named.find? (fun p => p.1 == k)).map (·.2) |>.getD ""
     let serial ← serialOf ctx named k g
-    -- The serial must reproduce the name that `nameAll` has already assigned;
-    -- otherwise the manifest would carry a digest that disagrees with it.
-    if nameOf serial != name then
-      throw s!"namegen: {name} was assigned a serial that hashes elsewhere"
-    let display := sortStrs (g.map fun i => (decls.getD i Decl.empty).display)
+    let ft := feats.getD k Feat.empty
+    let calls := ctx.depsOf k g
+    let handles := sortStrs (g.map fun i => (decls.getD i Decl.empty).handle)
     let kind := (decls.getD (g.headD 0) Decl.empty).kind
     let ty := (decls.getD (g.headD 0) Decl.empty).ty.map Ty.render
     let entry : Group :=
-      { name := name, display := display, kind := kind, ty := ty, serial := serial,
-        digest := Sha256.toHex (Sha256.digest serial.toUTF8) }
+      { name := name, handles := handles, kind := kind, ty := ty, serial := serial,
+        digest := Sha256.toHex (Sha256.digest serial.toUTF8),
+        feat := { ft with calls := calls.length } }
     groupsOut := groupsOut ++ [entry]
   -- Components with the same serialization are the same definition: one name,
-  -- one entry, every display name (docs/04-names.md §4.9).
+  -- one entry, every handle (docs/04-names.md §4.9).
   let merge (acc : List Group) (g : Group) : List Group :=
     match acc.findIdx? (fun e => e.serial == g.serial) with
-    | some i => acc.set i { (acc.getD i g) with display := sortStrs ((acc.getD i g).display ++ g.display) }
+    | some i => acc.set i { (acc.getD i g) with handles := sortStrs ((acc.getD i g).handles ++ g.handles) }
     | none => acc ++ [g]
   let merged := groupsOut.foldl merge []
   -- Truncation collisions are errors (docs/04-names.md §4.9).
   for (g, other) in merged.zip merged do
     if g.name == other.name && g.serial != other.serial then
-      throw s!"namegen: truncation collision at {g.name} between {g.display} and {other.display}"
+      throw s!"namegen: truncation collision at {g.name} between {g.handles} and {other.handles}"
   let entries := sortStrs (merged.map fun g =>
     jsonStr g.name ++ ": {\"kind\": " ++ jsonStr (Kind.label g.kind)
       ++ ", \"type\": " ++ jsonStr (g.ty.getD "⊥")
-      ++ ", \"display\": [" ++ joinWith ", " (g.display.map jsonStr) ++ "]"
+      ++ ", \"handles\": [" ++ joinWith ", " (g.handles.map jsonStr) ++ "]"
+      ++ ", \"recursive\": " ++ (if g.feat.recursive then "true" else "false")
+      ++ ", \"arity\": " ++ toString g.feat.arity
+      ++ ", \"branches\": " ++ toString g.feat.branches
+      ++ ", \"calls\": " ++ toString g.feat.calls
       ++ ", \"source\": []"
+
       ++ ", \"digest\": " ++ jsonStr g.digest ++ "}")
   let manifest := "{\n  \"namegen\": " ++ toString version
     ++ ",\n  \"names\": {\n    " ++ joinWith ",\n    " entries ++ "\n  }\n}"
-  let byDisplay := merged.flatMap fun g => g.display.map (fun d => (d, g.name))
-  return { byDisplay, groups := merged, manifest }
+  let byHandle := merged.flatMap fun g => g.handles.map (fun d => (d, g.name))
+  return { byHandle, groups := merged, manifest }
 
 /-- Run namegen on source text. -/
 def runSource (src : String) : Except String Result := do

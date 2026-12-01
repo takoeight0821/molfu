@@ -28,41 +28,42 @@ def fail (path msg : String) : IO UInt32 := do
   IO.eprintln s!"{path}: {msg}"
   pure 1
 
-/-- Display to machine name, sorted by display name. -/
+/-- Handle to name, sorted by handle. -/
 def reportNames (path src : String) : IO UInt32 :=
   match Names.runSource src with
   | .error msg => fail path msg
   | .ok r => do
-      for (d, n) in r.byDisplay do
+      for (d, n) in r.byHandle do
         IO.println s!"{d}\t{n}"
       pure 0
 
-/-- Compare two versions of a module by the names they give each display name. -/
+/-- Compare two versions of a module by name. Handles are placeholders, so they
+are printed as an annotation, never matched (`docs/04-names.md` §4.13). -/
 def reportDiff (before after : String) (srcBefore srcAfter : String) : IO UInt32 :=
   match Names.runSource srcBefore, Names.runSource srcAfter with
   | .error msg, _ => fail before msg
   | _, .error msg => fail after msg
   | .ok b, .ok a => do
-      let lookup (r : Names.Result) (d : String) : Option String :=
-        (r.byDisplay.find? (fun p => p.1 == d)).map (·.2)
-      let displays := (b.byDisplay.map (·.1) ++ a.byDisplay.map (·.1)).eraseDups
+      let handlesOf (r : Names.Result) (n : String) : String :=
+        let hs := (r.groups.filter (fun g => g.name == n)).flatMap (·.handles)
+        if hs.isEmpty then "" else "  (" ++ String.intercalate ", " hs ++ ")"
+      let namesOf (r : Names.Result) : List String :=
+        Names.sortStrs ((r.groups.map (·.name)).eraseDups)
+      let nb := namesOf b
+      let na := namesOf a
+      let all := Names.sortStrs ((nb ++ na).eraseDups)
       let mut changed := 0
-      for d in displays do
-        match lookup b d, lookup a d with
-        | some x, some y =>
-            if x == y then
-              IO.println s!"  {d}\t{x}"
-            else do
-              changed := changed + 1
-              IO.println s!"* {d}\t{x} -> {y}"
-        | some x, none => do
+      for n in all do
+        match nb.contains n, na.contains n with
+        | true, true => IO.println s!"  {n}{handlesOf b n}"
+        | true, false => do
             changed := changed + 1
-            IO.println s!"- {d}\t{x}"
-        | none, some y => do
+            IO.println s!"- {n}{handlesOf b n}"
+        | false, true => do
             changed := changed + 1
-            IO.println s!"+ {d}\t{y}"
-        | none, none => pure ()
-      IO.println s!"{changed} changed of {displays.length}"
+            IO.println s!"+ {n}{handlesOf a n}"
+        | false, false => pure ()
+      IO.println s!"{changed} changed of {all.length}"
       pure (if changed == 0 then 0 else 1)
 
 def main (args : List String) : IO UInt32 := do

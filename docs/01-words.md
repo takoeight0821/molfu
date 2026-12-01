@@ -32,8 +32,8 @@ consonant pair.
 
 | Shape | Form | Role |
 |---|---|---|
-| **field** | starts with a consonant, ends with a vowel, exactly one internal consonant pair | codata field labels; observations |
-| **term** | every other valid word: consonant-initial and vowel-final without a pair, or consonant-final | bindings, functions, types, generated identifiers |
+| **field** | starts with a consonant, ends with a vowel, exactly one internal consonant pair | codata field names, observations, the prelude accessors |
+| **term** | every other valid word: consonant-initial and vowel-final without a pair, or consonant-final | definitions, types, local binders |
 
 > A word is **field-shaped** iff it ends in a vowel and contains exactly one
 > internal consonant pair. Every other valid word is **term-shaped**.
@@ -117,24 +117,34 @@ from a longer word. The rule exists only to keep word boundaries unambiguous:
 `ban` and `kot` are two words, `bankot` is one word. No reserved-word list is
 needed at any point.
 
+## Handles and names
+
+The words a programmer writes in binding and field positions are **handles**,
+not names. A handle is a placeholder: any well-shaped word will do, as long as it
+is used consistently. The **name** is derived from the program's structure and is
+what the compiler, the ABI, and the canonical source use. `molfu check` reports
+the name each handle should have been, and `molfu resolve` prints the canonical
+module. See `docs/04-names.md` §4.1 and §4.13.
+
 ## Bit budget
 
-Generated names are **term-shaped**: plain open syllables plus a final
-consonant, with no internal pair. A name of length `n` therefore has
+Generated names are **term-shaped**: `root + affix + six digest syllables + a
+final consonant`. The root and the affix are structural (kind, recursion, arity,
+branching; `docs/04-names.md` §4.8), so the free part is
 
 ```
-85^n  ×  17  states
+85^6  ×  17  states  ≈  6.4 × 10^12  ≈  42.5 bits
 ```
 
-For `n = 6`: `85^6 × 17 ≈ 6.4 × 10^12`, or about **42.5 bits**. With 10^5
-definitions the birthday-bound collision probability is about 0.08%. That is
-comfortable for a first version; the length is a spec constant, not a function
-of program size.
+With 10^5 definitions the birthday-bound collision probability is about 0.08%,
+and a collision does not lose information: the digest grows by one syllable and
+the name is retried, so the name stays injective. The length is a spec constant,
+not a function of program size.
 
-The final consonant is always a single consonant, so "no consonant pair" is
-satisfied by construction. An internal pair would cost states, make the lexer
-branch, and push the name into the field shape, so generated names never use
-one.
+The terminator is a single consonant, so "no consonant pair" holds by
+construction. An internal pair would push the word into the field shape, which is
+why definitions and fields are encoded differently: a field name ends in
+`C1 C2 V`, which gives it the one pair its shape requires.
 
 ## Deviations from Lojban
 

@@ -9,7 +9,8 @@ here are our own, chosen for convenience. A word's spelling decides one thing
 only: whether it is a **field** (observed) or a **term** (bound).
 
 Status: **specification draft (v0)**, with M1 (words, lexer, parser, printer),
-M2 (namegen), and M3 (elaboration to the core calculus) implemented in Lean 4.
+M2 (namegen, now with morphological encoding), and M3 (elaboration to the core
+calculus) implemented in Lean 4.
 `docs/` is the normative spec and is subject to change. Type checking and
 evaluation are next.
 
@@ -25,10 +26,14 @@ evaluation are next.
    they can be stored in tuples, passed and returned, and stored in codata
    fields. A codata literal is an expression: `{ # kansa = 0 ; # resta = # }`.
    Data is what you can unify; codata is what you can only observe.
-3. **Mechanical identifiers.** Every user binding gets an identifier computed
-   from its content — its AST, its call graph, and its type — and spelled as a
-   term-shaped word. Display names are metadata and never affect the computed
-   name.
+3. **Mechanical identifiers.** Every binding and every field gets an identifier
+   computed from its content — its AST, its call graph, its type, and, for a
+   field, its position in its interface. The spelling is morphological, not
+   arbitrary: `root + affix + digest + terminator`, where the root says the kind
+   and the recursion, the affix says the arity and the branching, and the digest
+   commits to everything else. The words a programmer types are **handles**:
+   `molfu check` reports the name each one should have been, and `molfu resolve`
+   prints the canonical module.
 
 ## Reading order
 
@@ -38,7 +43,7 @@ evaluation are next.
 | `docs/01-words.md` | alphabet, word shapes, lexing, bit budget |
 | `docs/02-core.md` | the Verse core and its molfu syntax |
 | `docs/03-codata.md` | data vs codata, copatterns, observation |
-| `docs/04-names.md` | the name ABI (namegen v1) |
+| `docs/04-names.md` | the name ABI (namegen 2): handles, morphology, fields |
 | `docs/05-grammar.md` | EBNF |
 | `docs/99-open-questions.md` | design questions and their resolutions |
 
@@ -75,8 +80,8 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 139 checks: words, lexing, parsing, round trips,
-                # namegen, elaboration, types
+lake test       # 151 checks: words, lexing, parsing, round trips,
+                # namegen (morphology), elaboration, types
 
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
