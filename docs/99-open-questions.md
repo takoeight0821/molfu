@@ -2,10 +2,11 @@
 
 Design questions raised while writing v0. Each entry states the question and its
 resolution. Numbers are stable IDs: a resolved entry stays in place and records
-its resolution and where the remaining question moved. All ten are resolved;
-what remains is proof and measurement work, not design. The heavier entries are
-Q4 (observation) and Q5 (evaluation order), whose obligations are noted in
-their resolutions.
+its resolution and where the remaining question moved. Q1–Q10 are resolved;
+what remains for them is proof and measurement work, not design. The heavier
+entries are Q4 (observation) and Q5 (evaluation order), whose obligations are
+noted in their resolutions. Q11 is the one open design question, raised after
+the surface syntax was settled.
 
 ## Q1. Confluence with recursive codata
 
@@ -121,3 +122,40 @@ mutate, and the choice structure makes transactional effects hard. The design
 does not add effects. If effects are ever added, `split` is the primitive to
 control ordering (paper §5.3), but that is not a v0 goal. See
 `docs/00-overview.md` N3.
+
+## Q11. Calling a parameterised definition
+
+**Open. Raised by the removal of general application.**
+
+The surface syntax no longer has application. The only elimination form is a
+bridi: a juxtaposition with exactly one field-shaped word, the accessor. That is
+enough for codata (`kad kansa`) and for prelude-style relations (`1 2 sumta`),
+but two things are stranded:
+
+1. A definition head is term-shaped (`panen ban kot = …`), and a definition
+   cannot be *observed*, because an accessor must be field-shaped. So a
+   parameterised definition has no call form.
+2. The prelude names (`sumi`, `diku`, `pili`, `mazu`, `duni`) are term-shaped
+   and cannot be accessors either. Tuples used to be indexed by application,
+   `(10, 27, 32)(1)`.
+
+Two resolutions are possible.
+
+- **(A) All elimination is codata.** A callable is a codata object whose field
+  is the accessor: `panen = { # panva = \ban, kot -> … }`, called as
+  `() (ban, ()) panva`. A definition with a parameter list becomes sugar, or is
+  dropped. Prelude words are re-spelled in field shape (`sumi` → `sumta`,
+  `diku` → `dikta`, `pili` → `pilta`, `mazu` → `mazda`, `duni` → `dunpa`), and
+  an observation that carries arguments applies the field's value to them —
+  Malgo's `#(args).field`. This keeps one elimination rule and one meaning per
+  word shape.
+- **(B) Accessors may be term-shaped.** Then the shape no longer identifies the
+  accessor, so position must: the accessor is the last atom, or the first.
+  That contradicts "the accessor may appear in any position" and reintroduces a
+  positional rule that the shape axis was meant to remove.
+
+Recommendation: (A). It is the only option that keeps the shape axis meaningful
+while leaving application out, and it makes the "lambdas are largely
+expressible via codata" claim literal: a lambda stored in a field is a function.
+
+Not blocking M1: the lexer, parser, and printer do not depend on the answer.

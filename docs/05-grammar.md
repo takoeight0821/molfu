@@ -19,7 +19,7 @@ term        ::= word that is not a field
 integer     ::= [ "-" ] digit { digit }
 string      ::= '"' { character } '"'
 operator    ::= "#" | "=" | ";" | "," | ":" | "(" | ")" | "{" | "}"
-              | "->" | "\\" | "?" | "!" | "*" | "~"
+              | "->" | "\\" | "?" | "!" | "*" | "~" | "|" | "."
 ```
 
 `-` is not an operator on its own: it appears only in `->`, in the `--` comment
@@ -42,16 +42,18 @@ The lexer is a maximal-munch loop:
 - `"` starts a string literal, which runs to the next `"`.
 
 Whitespace separates two adjacent words. Operators are self-delimiting, so
-`a=b` and `panen(ban)` need no spaces. Juxtaposing two words without a space
-produces one longer word (or an error), never two words.
+`kad=kansa#` needs no spaces. Juxtaposing two words without a space produces
+one longer word (or an error), never two words. Layout carries no meaning: a
+newline is whitespace, and an item ends only at `.`.
 
 ## 5.2 Syntax
 
 ```
-module      ::= { item } [ program ]
+module      ::= item { "." item } [ "." ]
 
 item        ::= definition
               | interface
+              | program
 
 definition  ::= term { term } [ ":" type ] [ string ] "=" expr
 
@@ -70,14 +72,17 @@ expr        ::= eq { ";" expr }                 -- ";" is right-associative
 
 eq          ::= choice [ "=" eq ]               -- "=" is right-associative
 
-choice      ::= atom { atom }
+choice      ::= bridi { "|" bridi }             -- "|" is right-associative
 
-atom        ::= primary { "(" expr { "," expr } ")" }
+bridi       ::= atom { atom }                   -- exactly one atom is field-shaped
+
+atom        ::= primary
 
 primary     ::= term
               | field
               | integer
               | "#"
+              | "(" ")"
               | "(" expr ")"
               | "(" expr "," expr { "," expr } ")"
               | literal
@@ -89,17 +94,26 @@ primary     ::= term
 
 literal     ::= "{" clause { ";" clause } "}"
 
-clause      ::= observation "=" eq
-
-observation ::= field "(" ( "#" | observation ) ")"
+clause      ::= bridi "=" eq
 ```
+
+A **bridi** is a juxtaposition with exactly one field-shaped word. That word is
+the **accessor** and may stand anywhere in the sequence; the other atoms are its
+arguments, in source order. A bridi with two or more atoms is an
+**observation**. A single atom is just that atom. Two field-shaped words at one
+level is an error: parenthesise the inner bridi.
 
 ## 5.3 Notes
 
-- Precedence, tightest first: application, choice, `=`, `;`. `;` and `=` are
-  right-associative. `,` separates arguments.
-- `(e)` is grouping; `(e1, e2)` is a tuple. A one-element tuple is written
-  `(e,)` only in the ABI, not in source; `*{…}` produces one-element tuples.
+- Precedence, tightest first: observation (bridi), `|`, `=`, `;`. `|`, `=` and
+  `;` are right-associative. `,` separates tuple elements and lambda
+  parameters only.
+- There is **no general application**. The only elimination form is a bridi.
+  `kad kansa` is the observation of `kansa` at `kad`; `1 2 sumta` supplies two
+  arguments; `kansa (resta kad)` nests, because the inner bridi is bracketed.
+- `(e)` is grouping; `(e1, e2)` is a tuple; `()` is the empty tuple. A
+  one-element tuple is written `(e,)` only in the ABI, not in source; `*{…}`
+  produces one-element tuples.
 - A definition head is a term followed by its parameters. The optional type
   annotation and the optional tag string are part of the head. An interface
   name is a term; its field names are fields.
@@ -108,8 +122,8 @@ observation ::= field "(" ( "#" | observation ) ")"
 - An interface declaration `name { field: type, … }` is an item. It is not an
   expression and cannot appear inside one.
 - `\x, y -> e` is an abstraction. `?x -> e` is an existential. `~` is failure.
-- Application is curried: `f(a, b)` is `f(a)(b)`. Application is postfix and
-  left-associative: `f(a)(b)` is `(f(a))(b)`.
+- `.` separates items. It is a token, not layout: a newline does not end an
+  item, and `kad = 0 be = 1` is an error, not two items.
 - A definition head must be term-shaped. A field-shaped head is not a
   definition; it is a field declaration in an interface. The shape is a grammar
   category, not a readability convention.
@@ -119,42 +133,46 @@ observation ::= field "(" ( "#" | observation ) ")"
   item; a literal is an expression. The position decides which brace form is
   meant.
 - A codata definition's right side is a literal. The unbraced form
-  `kad = kansa(kad) = 0 ; resta(kad) = kad` is not a codata definition: its head
-  is term-shaped, so it is a function definition whose body is a sequence of
-  equations.
+  `kad = kad kansa = 0 ; kad resta = kad` is not a codata definition: its head
+  is term-shaped, so it is a definition whose body is a sequence of equations.
 - `#` is valid only inside a literal. Outside one it is a parse error.
+- A definition head takes parameters, but the call form is the bridi. Naming
+  and calling a parameterised definition, and the spelling of prelude words, is
+  the open question Q11 in `docs/99-open-questions.md`.
 
 ## 5.4 Ambiguities and how they are resolved
 
 | Ambiguity | Resolution |
 |---|---|
-| `(e)` vs `(e, e)` | comma presence |
-| `f(x)` postfix vs `f (x)` choice | whitespace is significant: no space means postfix application or observation |
-| `a b` choice vs `a` then `b` | choice; use `;` to sequence |
+| `(e)` vs `(e1, e2)` vs `()` | comma presence; `()` is the empty tuple |
+| `a b` vs `a . b` | whitespace joins atoms into one bridi; `.` ends the item |
+| which word in `a b c` is the accessor | the shape: field-shaped, and exactly one per bridi |
 | `-` as comment vs negative integer vs arrow | `--` comment, `-` + digit integer, `->` arrow |
 | `a = b ; c` | `=` binds tighter than `;`, so `(a = b) ; c` |
-| `a = b c` | choice binds tighter than `=`, so `a = (b c)` |
-| `f(x)` application vs observation | head shape: field-shaped head is an observation, term-shaped head is an application |
-| `a = b` equation vs clause | left head shape: field-shaped head is a clause, term-shaped head is an equation |
+| `a = b | c` | `|` binds tighter than `=`, so `a = (b | c)` |
+| `a = b` equation vs clause | the left side: an observation is a clause, a bare term is an equation |
 | `{ … }` literal vs interface | position: an item is an interface, an expression is a literal |
 | `#` self-reference vs identifier | `#` is an operator; no word is `#` |
 
 ## 5.5 Worked parse
 
 ```
-panen ban kot = (ban = () ; kot)  (ban = (vun, tam) ; (vun, panen(tam, kot)))
-
-!{?ban -> panen((), (ban, ()))}
+surema { kansa: nili, resta: surema } .
+kad : surema = { # kansa = 0 ; # resta = # } .
+!{ kad kansa | (kad resta) kansa }
 ```
 
-- The definition head is `panen ban kot`.
-- The body is a choice of two sequences. Each sequence is parenthesized:
-  `ban = () ; kot` and `ban = (vun, tam) ; (vun, panen(tam, kot))`. The
-  parentheses are required, because `;` binds looser than choice.
-- The program is `!{?ban -> panen((), (ban, ()))}`: one existential binding
-  `ban`, then an application of `panen` to two tuples, observed for its first
-  value.
+- Three items, separated by `.`. The trailing `.` is optional.
+- The first is an interface: `surema` is term-shaped, its two field names are
+  field-shaped.
+- The second is a definition whose body is a codata literal. Inside it `#` is
+  the object being defined. `# kansa = 0` is the clause "the `kansa` of `#` is
+  `0`"; `# resta = #` is "the `resta` of `#` is `#` itself".
+- The third is the program. Its body is a choice of two bridis. `kad kansa`
+  observes the head of `kad`. `(kad resta) kansa` observes the tail and then
+  its head. The parentheses are required: `kad resta kansa` would be one bridi
+  with two field-shaped words, which is an error.
 
-Note that `ban = ()` binds `ban` to the empty tuple; `ban = (vun, tam)` binds
-`ban` to a pair. Since both are in a choice, `panen` tries the first, then the
-second. That is pattern matching, without a pattern-matching form.
+The literal is an ordinary expression, so the whole definition could have been
+written inline, `!{ ({ # kansa = 0 ; # resta = # }) kansa }`, which is the
+same observation of an anonymous object.

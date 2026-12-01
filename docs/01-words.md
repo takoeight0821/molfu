@@ -38,18 +38,18 @@ consonant pair.
 > A word is **field-shaped** iff it ends in a vowel and contains exactly one
 > internal consonant pair. Every other valid word is **term-shaped**.
 
-The shape is a **grammar category**, not just a convention. It is what lets the
-parser tell an observation from an application without a symbol table: the head
-of `kansa(kad)` is field-shaped, so it is an observation; the head of
-`panen(ban)` is term-shaped, so it is an application. The same signal tells a
-copattern clause from a runtime equation: `kansa(#) = 0` is a clause, because
-`kansa` is field-shaped. See `docs/03-codata.md` and `docs/05-grammar.md`.
+The shape is a **grammar category**, not just a convention. It is what tells a
+bridi which of its words is the accessor without a symbol table: in `kad kansa`
+only `kansa` is field-shaped, so it is the observation of `kansa` at `kad`. The
+same signal tells a copattern clause from a runtime equation: `# kansa = 0` is
+a clause, because `kansa` is field-shaped. See `docs/03-codata.md` and
+`docs/05-grammar.md`.
 
 The split is **kind**, not provenance. A field is a label that is observed; a
-term is a value that is bound. That difference has a semantic consequence —
-observation and application are different elimination rules — which is why the
-shape is worth carrying. Whether a word is built-in or user-written is not a
-semantic category and is not encoded.
+term is a value that is bound. That difference is semantically load-bearing:
+the shape decides what is being eliminated, and it is what keeps the surface
+syntax free of reserved words. Whether a word is built-in or user-written is
+not a semantic category and is not encoded.
 
 Two structural rules apply to every word:
 

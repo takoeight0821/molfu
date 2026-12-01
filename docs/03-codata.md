@@ -1,5 +1,11 @@
 # 03 — Codata
 
+> **Surface syntax note.** The examples below were written before the bridi
+> rewrite. Read `field(#)` as the clause `# field = …` and `field(x)` as the
+> observation `x field`. `docs/05-grammar.md` §5.2 is the current grammar, and
+> the M1 parser implements it. How a *parameterised* definition is called (the
+> `natsun(0)` form below) is Q11 in `docs/99-open-questions.md`.
+
 ## 3.1 The split
 
 molfu has two kinds of structure. They differ in how they are introduced and
@@ -58,7 +64,7 @@ per field, giving the field's value. The clauses are written in a braced
 literal. The hole `#` stands for the object being defined.
 
 ```
-kad : surema = { kansa(#) = 0 ; resta(#) = # }
+kad : surema = { # kansa = 0 ; # resta = # }
 ```
 
 Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
@@ -89,14 +95,15 @@ field-shaped, so the parser already knows it is a clause and not a runtime
 equation. No type checker is needed for the discrimination. §3.1's rule still
 holds — a codata value never appears on either side of a *runtime* `=`.
 
-The object is recursive: `resta(#)` is `#` itself. This is how streams and
+The object is recursive: `# resta` is `#` itself. This is how streams and
 infinite structures are written. `#` is valid only inside a literal; outside
 one it is a parse error. A codata definition's right side is a literal; an
 unbraced sequence of equations is not a codata definition.
 
 ## 3.4 Observation
 
-An observation is an application of a field to an object:
+An observation is a field applied to an object (a bridi in the current
+syntax):
 
 ```
 kansa(kad)      →  0
@@ -114,7 +121,7 @@ Observation is **lazy**: nothing is computed until a field is observed. Defining
 A field's value may be a choice:
 
 ```
-kad : surema = { kansa(#) = 1 2 ; resta(#) = # }
+kad : surema = { # kansa = 1 2 ; # resta = # }
 ```
 
 The field `kansa` has two candidate values. Observing it must produce one value,
@@ -146,8 +153,8 @@ A codata value is a value. It can be:
 - **passed to a function**: `xanpan ban = panen(kad, ban)`.
 - **returned from a function**: `makad ban = (kad, ban)`.
 - **stored in a codata field**: `vara { nervo: surema }` and
-  `vad : vara = { nervo(#) = kad }`.
-- **written inline**: `({ kansa(#) = 0 ; resta(#) = # }, 1)` is a tuple whose
+  `vad : vara = { # nervo = kad }`.
+- **written inline**: `({ # kansa = 0 ; # resta = # }, 1)` is a tuple whose
   first element is a literal.
 
 This is the point of the design. Earlier attempts in this workspace flatten
@@ -231,9 +238,9 @@ proof or a cost model, which is M4 work.
 ```
 surema { kansa: nili, resta: surema }
 
-nat : surema = { kansa(#) = 0 ; resta(#) = # }
+nat : surema = { # kansa = 0 ; # resta = # }
 
-natsun ban : surema = { kansa(#) = ban ; resta(#) = natsun(sumi(ban, 1)) }
+natsun ban : surema = { # kansa = ban ; # resta = natsun(sumi(ban, 1)) }
 
 !{kansa(natsun(0))}            -- 0
 !{kansa(resta(natsun(0)))}     -- 1
@@ -260,7 +267,7 @@ first element, which is the object `natsun(0)`; `kansa(…)` observes it.
 The same object as a literal, written inline:
 
 ```
-!{kansa({ kansa(#) = 0 ; resta(#) = # })}   -- 0
+!{kansa({ # kansa = 0 ; # resta = # })}   -- 0
 ```
 
 The literal is an expression; it is observed immediately. A literal denotes the
