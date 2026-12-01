@@ -1,42 +1,63 @@
 # 04 — Names
 
-## 4.1 One layer of identifiers
+## 4.1 Every identifier is derived
 
-molfu has exactly one layer of identifiers, and it is computed.
+molfu has exactly one kind of identifier, and **nothing in the language lets you
+choose it**. A name is a function of the program's structure: its AST, its call
+graph, and — for a field — its type. There is no syntax for "this is called
+foo", no display name, no tag, no annotation, and no comment the compiler reads.
+The invariant is:
 
-| Layer | Written by | Shape | Role |
+> every identifier in a program is derived; the program's text cannot state
+> what anything is called.
+
+That leaves one question: the text has to spell a definition somehow *before*
+the name can be computed, because the name depends on the whole module. The
+answer is a **handle** — and a handle is not a name.
+
+| | written by | shape | role |
 |---|---|---|---|
-| **handle** | anyone; it is not a name | term, or field | a placeholder the checker resolves |
-| **name** | namegen | term, or field | the identifier, in the ABI and in the canonical source |
+| **handle** | the author, freely | term, or field | the spelling of something that has no name yet |
+| **name** | namegen | term, or field | the identifier |
 
-The word a programmer types in a binding position is a **handle**, not a name.
-It only has to be a word of the right shape and has to be used consistently;
-nothing about its spelling survives. `molfu check` reports, for every handle,
-the name it should have been; `molfu resolve` prints the canonical module with
-the handles replaced. Writing a program therefore means writing handles,
-checking, and — if you care to — copying the names back.
+A handle is the *absence* of a name: a placeholder that says "this definition,
+whatever its name turns out to be". Its whole contract is that it is a word of
+the right shape and that it is used consistently. It is erased before anything
+is hashed (§4.4), and three consequences follow:
+
+- two sources that differ only in their handles are **the same program**, with
+  the same names, the same artifacts, and the same meaning;
+- spelling a handle is not naming anything, and there is nothing to agree or
+  disagree with — the checker does not compare a handle to a name, it replaces
+  it;
+- the only text that is a program in the strict sense is the **canonical**
+  source, in which every word already is its derived name.
+
+So the workflow is not "choose names and have them overwritten"; it is "write the
+program, and let the names appear".
 
 ```
-programmer writes      kad = 0 .
+author writes          kad = 0 .
 checker says           kad  ->  dapagop
 canonical source       dapagop = 0 .
 ```
 
-There is no display name anywhere: no comment, no tag, no metadata, no field of
-the manifest, and no source position carries a human-chosen name that has to
-agree with the derived one. The handle exists only so the source can be written
-and read by a human; it is erased before anything is hashed (§4.4).
+`molfu check` reports, for every handle, the name it should have been, and exits
+non-zero unless the module is already canonical. `molfu resolve` prints the
+canonical module (§4.13).
 
-**Why not hide the names entirely?** Because a reference needs a spelling. The
-handle is that spelling, and it is the one place where a wrong answer is
-harmless: the checker replaces it. The alternative — an anonymous definition
+**Why not drop handles entirely and make the author write the names?** Because a
+name depends on the module, so it cannot be known while the module is being
+written: a program would have to be written and then rewritten until it reached
+a fixed point, by hand. `resolve` is that fixed point computed, and `check` is
+the test that it has been reached. The alternative — an anonymous definition
 referenced by a structural anchor — would make the source unreadable and would
 make the checker's job the author's job.
 
 ## 4.2 Why compute names
 
-- **Nothing to bikeshed.** The only words a programmer types are handles, and
-  the checker overwrites them.
+- **Nothing to choose.** The only words an author types are handles, which are
+  not names; the identifiers themselves are given (§4.1).
 - **ABI stability.** An unrelated edit does not rename anything, so downstream
   code and caches stay valid.
 - **Content addressing.** A definition's name is a commitment to its content.
@@ -59,7 +80,7 @@ source
   → structural signature      (kind, recursion, arity, branching, calls)
   → feature vector per SCC
   → canonical serialization
-  → SHA-256 → base 85 → root + affix + digest + terminator
+  → SHA-256 → base 85 → root + affix + digest + ending
   → dedupe / collision check (grow the digest on a collision)
   → manifest + structural certificate
 ```
@@ -163,15 +184,20 @@ hash. Above `permuteLimit = 6` members the written order is used.
 
 ## 4.8 Morphology
 
-A name is four parts, and each part is made of syllables `C V`:
+A name is a **stem** and an **ending**, and every part is made of syllables
+`C V`:
 
 ```
-name = root + affix + digest + terminator
-        1       1       1         1 consonant
+term   = root + affix + digest + C        three syllables and a consonant
+field  =         digest        + C C V    one syllable and three letters
 ```
 
-So the default is seven letters — `dapagop` for `kad = 0 .` — and the digest
-grows by a syllable when its structural class is crowded.
+The ending is the word's **declension**. `docs/01-words.md` decides a word's
+shape from how it ends — one final consonant is a term, a final consonant pair
+and a vowel is a field — so the ending, and nothing else, tells the two
+categories apart. No name carries a marker at its front saying which kind it is;
+the shape does that, the way Lojban tells a brivla from a cmene by its last
+letter rather than by a prefix.
 
 **Root.** Consonant by kind, vowel by recursion:
 
@@ -196,13 +222,16 @@ So `kat` reads "codata, arity two", `fe` reads "function, recursive", and the
 prefix of a name can be read without looking anything up.
 
 **Digest.** One syllable, from the SHA-256 of the serialization, read as a
-base-85 digit in little-endian order, then a terminator consonant from the same
-number. Every syllable is one of the 85 `C V` pairs of `docs/01-words.md`, so a
-name is always consonant-initial, vowel-consonant alternating, and
-consonant-final: term-shaped, which is the shape of a value.
+base-85 digit in little-endian order. Every syllable is one of the 85 `C V`
+pairs of `docs/01-words.md`, so a stem is always an alternation of consonant and
+vowel, and the ending decides the shape with no ambiguity.
 
-So the default name is **three syllables and a consonant** — `dapagop` for
-`kad = 0 .` — and the whole digest space of one structural class is
+**Ending.** One consonant for a term, from the same number; `C C V` for a field.
+A term therefore ends in a consonant, and a field ends in a vowel preceded by a
+pair: the two shapes of §1, produced by the ending alone.
+
+So the default term name is **three syllables and a consonant** — `dapagop` for
+`kad = 0 .` — and the whole space of one structural class is
 `85 * 17 = 1445`, about 10.5 bits. That is deliberately small: names are short
 first and unique second. Two components whose serializations differ but whose
 digests agree do not collide, they cost a syllable: the digest grows by one
@@ -214,8 +243,10 @@ The alternative — a fixed long digest — buys collision-freedom up front with
 seventeen-character names for every definition, including the first one in a
 file. Growing on collision puts the length where the multiplicity is.
 
-**Field names** are the same idea with the field shape (consonant-initial,
-vowel-final, exactly one internal consonant pair). They are derived in §4.10.
+A field has no kind, arity or branching to describe, so its stem is the digest
+alone: a field name is five letters, `cuvbo`, and nothing in it is readable.
+That is the honest encoding: a field's only structure is its type, and a label
+is only ever used where that type is known. It is derived in §4.10.
 
 ## 4.9 Collisions, dedupe, and injectivity
 
@@ -267,18 +298,18 @@ Four rules follow, and all four are checked:
 > interface, or be a prelude accessor. There is nowhere else a label could come
 > from.
 
-A field name is field-shaped:
+A field name is the same morphology with the field ending (§4.8):
 
 ```
-field = xi + digest(1 syllable) + C1 + C2 + V
+field = digest(1 syllable) + C1 + C2 + V
 ```
 
-`xi` marks a field, the syllable is the digest of the type, and the `C1 C2 V`
-tail provides the single internal consonant pair and the final vowel that the
-field shape requires: `kansa: nili` is `xicuvbo`, seven letters. The digest
-space is `85 * 17 * 17 * 5 = 122825`, about 17 bits, and it grows by a syllable
-on collision, assigned in the order of the type serializations so that growth
-does not depend on declaration order.
+`kansa: nili` is `cuvbo`: five letters, ending in a pair and a vowel. Nothing is
+prefixed — the field shape is the ending, exactly as `docs/01-words.md` says —
+so a name never carries a marker saying which category it belongs to. The space
+is `85 * 17 * 17 * 5 = 122825`, about 17 bits, and the digest grows by a
+syllable on collision, assigned in the order of the type serializations so that
+growth does not depend on declaration order.
 
 The prelude accessors (`sumta`, `dikta`, `pilta`, `mazda`, `dunpa`, `vorta`) are
 fixed external text, like an undeclared type name: a module may use them without
@@ -317,34 +348,33 @@ addressing means, and it is the price of never having to trust a stale name. The
 ## 4.13 The workflow: `check` and `resolve`
 
 ```
-molfu check program.molfu        # every handle, and the name it should be
+molfu check program.molfu        # every handle, and the name it stands for
 molfu resolve program.molfu      # the canonical module (names in place of handles)
 molfu names program.molfu        # the manifest / structural certificate
 molfu diff before.molfu after.molfu
 ```
 
-`molfu check` exits non-zero when any handle differs from its derived name, so
-it is usable as a build step: a repository whose sources say what the checker
-says is a canonical source tree. `molfu resolve` is the same computation
-printing the fixed point; a module is canonical exactly when
-`resolve` is the identity on it. A canonical module is what `check` prints no
-`*` for.
+`molfu check` exits non-zero unless every handle already *is* the derived name,
+so it is usable as a build step: a source tree that passes is canonical.
+`molfu resolve` is the same computation printing the fixed point; a module is
+canonical exactly when `resolve` is the identity on it, which is what `check`
+reports with no `*`.
 
 ```
 $ molfu check examples/stream.molfu
 names
   * surema  nepakup
-  * kad     kapaxol
-  * sorkon  fapatup
+  * kad     kapajur
+  * sorkon  fapapon
 fields
-  * kansa  xicuvbo
-  * resta  xipuvge
+  * kansa  cuvbo
+  * resta  puvge
 0 of 5 handles are already names
 
 $ molfu resolve examples/stream.molfu
-nepakup { xicuvbo: nili, xipuvge: nepakup } .
-kapaxol : nepakup = { # xicuvbo = 0 ; # xipuvge = # } .
-fapatup : nili = kapaxol xicuvbo .
+nepakup { cuvbo: nili, puvge: nepakup } .
+kapajur : nepakup = { # cuvbo = 0 ; # puvge = # } .
+fapapon : nili = kapajur cuvbo .
 ```
 
 Bound variables are not part of the ABI: they are alpha-renamed before hashing,
@@ -376,8 +406,8 @@ namegen emits `molfu.names.json`:
     }
   },
   "fields": {
-    "xicuvbo": {"type": "nili", "handles": ["kansa"]},
-    "xipuvge": {"type": "surema", "handles": ["resta"]}
+    "cuvbo": {"type": "nili", "handles": ["kansa"]},
+    "puvge": {"type": "surema", "handles": ["resta"]}
   }
 }
 ```
@@ -399,12 +429,17 @@ module. That is a deliberate, recorded break, not an accident. The name ABI is
 versioned like any other interface.
 
 `namegen = 1` was the pre-morphology algorithm: six syllables of hash and a
-terminator, no root, no affix. It is retired. `namegen = 2` began with a
+consonant, no root, no affix. It is retired. `namegen = 2` began with a
 six-syllable digest and was shortened to one syllable plus growth before it was
 ever shipped; the version did not move, because no artifact outside this
 repository had been built with the longer form. `namegen = 3` derives field
 labels and takes them out of the interface serialization: a label is a function
-of its type, so writing it into the interface's own hash would be circular.
+of its type, so writing it into the interface's own hash would be circular. It
+also replaced the field's `xi` prefix with the declension ending of §4.8, and
+that moved the names of every definition that observes a field, because a label
+is in the observation's serialization. The version did not move a second time
+for the same reason as `namegen = 2`: nothing outside this repository had been
+built with the prefixed form.
 
 ## 4.16 Implementation
 

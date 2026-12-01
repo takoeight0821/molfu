@@ -92,8 +92,8 @@ name. See `docs/04-names.md` §4.1.
 ## Q7. Name length
 
 **Superseded by Q14.** The answer is no longer "six syllables of hash plus a
-terminator": a name is `root + affix + one digest syllable + terminator` — three
-syllables and a consonant — and a collision grows the digest by a syllable
+final consonant": a name is `root + affix + one digest syllable` and an ending —
+three syllables and a consonant — and a collision grows the digest by a syllable
 instead of being an error. Length is a property of how crowded a structural
 class is, not of the algorithm. See `docs/04-names.md` §4.8 and §4.9.
 
@@ -225,7 +225,9 @@ the layer removes the failure mode.
 
 What replaces it is a single kind of word in a binding position, a **handle**.
 A handle is a placeholder with no meaning at all; it has to be a word of the
-right shape and be used consistently, and that is the whole of its contract.
+right shape and be used consistently, and that is the whole of its contract. It
+is not a name: the identifier is derived, and the text cannot state it
+(`docs/04-names.md` §4.1).
 The workflow is:
 
 1. write the program using any handles you like,

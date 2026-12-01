@@ -52,13 +52,18 @@ def fails (src : String) : Bool :=
   | .error _ => true
   | .ok _ => false
 
-/-- A field name is `xi`, a digest syllable, and a `C1 C2 V` tail. -/
+/-- A field name is a digest syllable and the field ending `C1 C2 V`: five
+letters, field-shaped by the ending, with no marker at the front. -/
 def fieldShapeOk (src handle : String) : Bool :=
   match labelOf src handle with
   | none => false
   | some n =>
-      n.startsWith "xi" && n.length == 7
+      n.length == 5
         && (match shapeOf n with | .ok sh => sh == .field | .error _ => false)
+        -- the last three letters are the ending: a consonant pair and a vowel
+        && (match n.toList with
+            | [_, _, c1, c2, v] => isConsonant c1 && isConsonant c2 && isVowel v
+            | _ => false)
 
 def resolveSrc : String :=
   "surema { kansa: nili, resta: surema } .

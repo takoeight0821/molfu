@@ -1,3 +1,9 @@
+-- Every word below is a *handle*, not a name: the identifier is derived from the
+-- program's structure, so the text cannot state what anything is called. Run
+-- `molfu resolve` on this file to see the canonical source, in which every word
+-- is the name it stands for. Fields end in a consonant pair and a vowel, terms in
+-- a single consonant; that ending is the whole distinction.
+
 -- Types in molfu are optional annotations. They are part of the name hash and
 -- are not checked in v0, so this file is about what you can *write*, not about
 -- what the language will reject.

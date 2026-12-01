@@ -10,8 +10,10 @@ callees — never on comments, handles, positions, or declaration order.
 
 The word itself is morphological (`docs/04-names.md` §4.8): a root for the kind
 and the recursion, an affix for the arity and the branching, one digest
-syllable, and a terminator: three syllables by default, grown by one syllable
-per collision. `namegen = 2` is part of every serialization.
+syllable, and an ending that declines the word into a term (one consonant) or a
+field (`C C V`). A term name is three syllables and a consonant by default, and
+a field name five letters; a collision grows the digest by one syllable.
+`namegen = 3` is part of every serialization.
 -/
 
 import Molfu.Syntax
@@ -313,19 +315,27 @@ def consonants : Array Char :=
 
 def vowels : Array Char := #['a', 'e', 'i', 'o', 'u']
 
-/-! A name is `root + affix + digest + terminator` (`docs/04-names.md` §4.8).
+/-! A name is a **stem** and an **ending** (`docs/04-names.md` §4.8).
 
 | part | syllables | what it says |
 |---|---|---|
 | root | 1 | kind × recursion: the broad structure |
 | affix | 1 | arity bucket × branching bucket |
 | digest | 1 | the hash, base 85; grows by one on collision |
-| terminator | 1 consonant | makes the word term-shaped |
+| ending | term: 1 consonant; field: `C C V` | the word's shape, and so its grammar category |
 
-The default digest is one syllable, so a name is three syllables and a
-terminator and the space of one structural class is `85 * 17 = 1445`. When two
-different serializations land on one name the digest grows by a syllable, so a
-collision costs length rather than correctness. -/
+The ending is the declension, not a prefix: a stem that ends in one consonant is
+a term, a stem that ends in a consonant pair and a vowel is a field
+(`docs/01-words.md`). So the two categories are told apart by how the word
+ends, exactly as the shape rule says, and no word carries a marker that says
+which it is.
+
+A term's stem is `root + affix + digest`; a field has no kind, arity or
+branching to describe, so its stem is the digest alone. The default digest is
+one syllable, so a term name is three syllables and a consonant (`dapagop`) and
+a field name is a syllable and an ending (`cuvbo`). When two different
+serializations land on one name the digest grows by a syllable, so a collision
+costs length rather than correctness. -/
 
 /-- The root table: consonant by kind, vowel `a` plain and `e` recursive. -/
 def rootSyllables : Array String := #["da", "de", "ka", "ke", "fa", "fe", "na", "ne"]
@@ -356,40 +366,52 @@ def digestNat (bytes : ByteArray) : Nat := Id.run do
     n := n * 256 + b.toNat
   return n
 
-/-- `digestLen` base-85 syllables, then a terminator consonant. -/
-def tailOf (n : Nat) (digestLen : Nat) : String := Id.run do
+/-- `len` base-85 syllables, little-endian, and the rest of the number. -/
+def digestSyllables (n : Nat) (len : Nat) : String × Nat := Id.run do
   let mut rest := n
   let mut s := ""
-  for _ in [0:digestLen] do
-    let i := rest % 85
-    rest := rest / 85
-    s := s.push (consonants[i / 5]!)
-    s := s.push (vowels[i % 5]!)
-  return s.push (consonants[rest % 17]!)
-
-/-- The default digest length: one syllable, so a name is three syllables and a
-terminator. Collisions grow it (`nameAll`). -/
-def digestLen : Nat := 1
-
-/-- The default field digest: one syllable, so a field name is `xi`, a syllable,
-and a `C1 C2 V` tail (`docs/04-names.md` §4.10). -/
-def fieldDigestLen : Nat := 1
-
-/-- `xi` + `len` base-85 syllables + the pair and the final vowel that the field
-shape requires. -/
-def fieldWord (n : Nat) (len : Nat) : String := Id.run do
-  let mut rest := n
-  let mut s := "xi"
   for _ in [0:len] do
     let i := rest % 85
     rest := rest / 85
     s := s.push (consonants[i / 5]!)
     s := s.push (vowels[i % 5]!)
+  return (s, rest)
+
+/-- The term ending: one consonant. A word that ends in a consonant is a term
+(`docs/01-words.md`). -/
+def termEnding (n : Nat) : String :=
+  (consonants[n % 17]!).toString
+
+/-- The field ending: a consonant pair and a vowel. A word that ends in a vowel
+and contains exactly one internal consonant pair is a field
+(`docs/01-words.md`); the pair is this ending, so the stem before it stays an
+alternation of syllables. -/
+def fieldEnding (n : Nat) : String := Id.run do
+  let mut rest := n
+  let mut s := ""
   s := s.push (consonants[rest % 17]!)
   rest := rest / 17
   s := s.push (consonants[rest % 17]!)
   rest := rest / 17
   return s.push (vowels[rest % 5]!)
+
+/-- A term's ending: `digestLen` syllables, then a consonant. -/
+def tailOf (n : Nat) (digestLen : Nat) : String :=
+  let (s, rest) := digestSyllables n digestLen
+  s ++ termEnding rest
+
+/-- The default digest length: one syllable, so a name is three syllables and a
+consonant. Collisions grow it (`nameAll`). -/
+def digestLen : Nat := 1
+
+/-- The default field digest: one syllable, so a field name is a syllable and an
+ending, five letters (`docs/04-names.md` §4.10). -/
+def fieldDigestLen : Nat := 1
+
+/-- A field's name: `len` syllables, then the field ending. -/
+def fieldWord (n : Nat) (len : Nat) : String :=
+  let (s, rest) := digestSyllables n len
+  s ++ fieldEnding rest
 
 /-- The field-shaped words the prelude provides (`docs/02-core.md` §2.9). They
 are fixed external text: a module may use them without declaring them. -/

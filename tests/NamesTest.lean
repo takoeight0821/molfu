@@ -44,15 +44,15 @@ def nameOf (src handle : String) : Option String :=
   | .error _ => none
   | .ok pairs => (pairs.find? (fun p => p.1 == handle)).map (·.2)
 
-/-- The default name is root + affix + six digest syllables + a terminator. -/
+/-- The default name is root + affix + `digestLen` syllables + a term ending. -/
 def nameLenOk (src : String) : Bool :=
   match nameMap src with
   | .error _ => false
   | .ok [] => false
   | .ok pairs => pairs.all fun (_, n) => n.length == 2 + 2 + 2 * Names.digestLen + 1
 
-/-- A name is `root + affix + digest + terminator`: an odd length of at least
-three syllables plus a consonant, grown by one syllable per collision. -/
+/-- A name is `root + affix + digest` and a term ending: an odd length of at
+least three syllables plus a consonant, grown by one syllable per collision. -/
 def namesHaveLen (src : String) : Bool :=
   match nameMap src with
   | .error _ => false
@@ -196,7 +196,7 @@ def namesTests : List (String × Bool) :=
     ("names: all names are words", allNamesAreWords streamSrc),
     ("names: names are distinct", namesAreDistinct streamSrc),
     -- the morphology: root says kind and recursion, affix says arity/branching
-    ("names: length is root + affix + digest + terminator", nameLenOk "kad = 0 ."),
+    ("names: length is root + affix + digest + ending", nameLenOk "kad = 0 ."),
     ("names: length is three syllables plus a consonant",
       match nameOf "kad = 0 ." "kad" with
       | some n => n.length == 7
@@ -219,6 +219,20 @@ def namesTests : List (String × Bool) :=
     ("names: affix arity 4+", prefixIs "kad ba be bu bi = ba ." "kad" "fama"),
     ("names: affix branching 1", prefixIs "kad = 0 | 1 ." "kad" "fape"),
     ("names: affix branching 3+", prefixIs "kad = 0 | 1 | 2 | 3 ." "kad" "fapo"),
+    -- the declension: one stem, two endings. A term ends in a consonant, a
+    -- field ends in a consonant pair and a vowel, so the shape is the ending
+    -- and not a prefix (`docs/01-words.md`, `docs/04-names.md` §4.8).
+    ("names: a term and a field differ only in the ending",
+      let n := 1234567
+      let t := Names.tailOf n 1
+      let f := Names.fieldWord n 1
+      t.length == 3 && f.length == 5 && t.take 2 == f.take 2
+        && (match t.toList with | [_, _, c] => isConsonant c | _ => false)
+        && (match f.toList with
+            | [_, _, c1, c2, v] => isConsonant c1 && isConsonant c2 && isVowel v
+            | _ => false)
+        && (match shapeOf t with | .ok sh => sh == .term | .error _ => false)
+        && (match shapeOf f with | .ok sh => sh == .field | .error _ => false)),
     -- the golden name: `namegen = 2` is pinned on purpose
     ("names: golden",
       match nameOf "kad = 0 ." "kad" with

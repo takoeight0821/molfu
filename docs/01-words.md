@@ -119,21 +119,27 @@ needed at any point.
 
 ## Handles and names
 
-The words a programmer writes in binding and field positions are **handles**,
-not names. A handle is a placeholder: any well-shaped word will do, as long as it
-is used consistently. The **name** is derived from the program's structure and is
-what the compiler, the ABI, and the canonical source use. `molfu check` reports
-the name each handle should have been, and `molfu resolve` prints the canonical
-module. See `docs/04-names.md` §4.1 and §4.13.
+An identifier is never chosen: every name is derived from the program's
+structure (`docs/04-names.md` §4.1). The words an author writes in binding and
+field positions are **handles** — placeholders that stand in for a name that
+does not exist yet. A handle is not a name, and spelling one is not naming
+anything: it is erased before hashing, so two sources that differ only in their
+handles are the same program. `molfu check` reports the name each handle stands
+for, and `molfu resolve` prints the canonical module, in which every word is a
+name.
 
 ## Bit budget
 
-Generated names are **term-shaped**: `root + affix + one digest syllable + a
-final consonant`, three syllables and a consonant. Generated *field* names are
-field-shaped: `xi + one digest syllable + C1 C2 V`, seven letters, from the
-digest of the field's type. The root and the affix are
-structural (kind, recursion, arity, branching; `docs/04-names.md` §4.8), so the
-free part of one structural class is
+A generated name is a stem and an ending, and the ending is what makes it a
+term or a field:
+
+```
+term   = root + affix + one digest syllable + C       three syllables + a consonant
+field  =         one digest syllable         + C C V  one syllable + three letters
+```
+
+The root and the affix are structural (kind, recursion, arity, branching;
+`docs/04-names.md` §4.8), so the free part of one structural class is
 
 ```
 85  ×  17  states  =  1445  ≈  10.5 bits
@@ -146,10 +152,11 @@ syllable and the name is retried, so the name stays injective while short names
 stay short. A name is long exactly when its structural class is crowded — the
 length is a function of the module, not of the algorithm.
 
-The terminator is a single consonant, so "no consonant pair" holds by
-construction. An internal pair would push the word into the field shape, which is
-why definitions and fields are encoded differently: a field name ends in
-`C1 C2 V`, which gives it the one pair its shape requires.
+The ending is one consonant for a term and `C C V` for a field, so the shape
+rules hold by construction: a term's last letter is a consonant and it contains
+no pair there, and a field's last letter is a vowel preceded by the one pair the
+shape allows. Nothing is prefixed to mark the category — the ending is the
+declension, like a case ending.
 
 ## Deviations from Lojban
 

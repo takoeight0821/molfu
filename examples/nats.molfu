@@ -1,3 +1,9 @@
+-- Every word below is a *handle*, not a name: the identifier is derived from the
+-- program's structure, so the text cannot state what anything is called. Run
+-- `molfu resolve` on this file to see the canonical source, in which every word
+-- is the name it stands for. Fields end in a consonant pair and a vowel, terms in
+-- a single consonant; that ending is the whole distinction.
+
 -- Streams as codata: an interface is a field set, and a stream is a head and
 -- a tail. Types are optional annotations; nothing here is checked, and the
 -- annotation still takes part in the definition's machine name.

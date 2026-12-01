@@ -27,15 +27,16 @@ evaluation are next.
    they can be stored in tuples, passed and returned, and stored in codata
    fields. A codata literal is an expression: `{ # kansa = 0 ; # resta = # }`.
    Data is what you can unify; codata is what you can only observe.
-3. **Mechanical identifiers.** Every binding and every field gets an identifier
-   computed from its content — its AST and call graph for a definition, its
-   type for a field. The spelling is morphological, not arbitrary:
-   `root + affix + digest + terminator`, where the root says the kind and the
-   recursion, the affix says the arity and the branching, and the digest commits
-   to everything else. A field name is `xi + digest + C1 C2 V`, derived from its
-   type alone, so a label means the same thing in every interface. The words a
-   programmer types are **handles**: `molfu check` reports the name each one
-   should have been, and `molfu resolve` prints the canonical module.
+3. **Mechanical identifiers.** No identifier is chosen. Every binding and every
+   field gets a name computed from its content — its AST and call graph for a
+   definition, its type for a field — and the program's text cannot state what
+   anything is called. The spelling is a stem plus an ending:
+   `root + affix + digest` for a definition, the digest alone for a field, and
+   then a **declension** — one consonant makes a term, `C C V` makes a field. So
+   the two shapes of `docs/01-words.md` are produced by the ending, not by a
+   prefix: `dapagop` is a term, `cuvbo` is a field. The words an author types
+   are **handles**, placeholders that are not names: `molfu check` reports the
+   name each one stands for, and `molfu resolve` prints the canonical module.
 
 ## Reading order
 
@@ -45,7 +46,7 @@ evaluation are next.
 | `docs/01-words.md` | alphabet, word shapes, lexing, bit budget |
 | `docs/02-core.md` | the Verse core and its molfu syntax |
 | `docs/03-codata.md` | data vs codata, copatterns, observation |
-| `docs/04-names.md` | the name ABI (namegen 3): handles, morphology, fields |
+| `docs/04-names.md` | the name ABI (namegen 3): derived names, morphology, fields |
 | `docs/05-grammar.md` | EBNF |
 | `docs/99-open-questions.md` | design questions and their resolutions |
 
@@ -85,7 +86,7 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 171 checks: words, lexing, parsing, round trips,
+lake test       # 172 checks: words, lexing, parsing, round trips,
                 # namegen (morphology, fields), elaboration, check/resolve
 
 lake exe molfu tokens examples/stream.molfu
