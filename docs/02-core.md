@@ -42,9 +42,11 @@ general application**: the only elimination form is an observation, written as
 a *bridi* — a juxtaposition with exactly one field-shaped word, which may sit
 anywhere in the sequence. Choice therefore needs its own operator, `|`.
 
-An observation carries a list of arguments: `a f b c` observes `f` at `a` with
-arguments `b` and `c`. Nesting needs brackets, `f (g a)`, because two
-field-shaped words at one level cannot be told apart.
+An observation carries a list of arguments: `a f b c` projects `f` from `a`,
+then applies the projected value to `b` and `c`. That is the only place
+application happens, so a function is a field whose value is a lambda. Nesting
+needs brackets, `f (g a)`, because two field-shaped words at one level cannot be
+told apart.
 
 The codata literal `{ # field = e ; … }` is a derived form: it constructs a
 codata object with `#` as the fixpoint variable. See `docs/03-codata.md`.
@@ -140,7 +142,7 @@ every alphabetic word is an identifier. Words come in two shapes, `field` and
 | `<expr1> = <expr2>` | equation |
 | `<expr1> ; <expr2>` | sequence |
 | `<expr1> | <expr2>` | choice |
-| `<expr> <expr> …` | bridi: exactly one space-separated word is field-shaped |
+| `<expr> <expr> …` | bridi: exactly one word is field-shaped; its value is applied to the rest |
 | `{ # <field> = <expr>; … }` | codata literal |
 | `#` | self-reference in a codata literal |
 | `(<expr1>, <expr2>, …)` | tuple |
@@ -203,55 +205,63 @@ of the expression, or failure.
 
 ## 2.8 Prelude
 
-The prelude is deliberately small. Its words are term-shaped with fixed
-places.
+The prelude is deliberately small, and its words are **field-shaped**, because
+they are accessors. Integers and tuples are primitive codata: their fields are
+the arithmetic and indexing operations, so every prelude word is used in a
+bridi.
 
-| Function | Places | Meaning |
+| Accessor | Bridi | Meaning |
 |---|---|---|
-| `sumi` | x1, x2 → x3 | x3 is x1 + x2 |
-| `diku` | x1, x2 → x3 | x3 is x1 − x2 |
-| `pili` | x1, x2 → x3 | x3 is x1 × x2 |
-| `mazu` | x1, x2 | x1 > x2 |
-| `duni` | x1, x2 | x1 = x2 as integers |
+| `sumta` | `x sumta y` | `x + y` |
+| `dikta` | `x dikta y` | `x − y` |
+| `pilta` | `x pilta y` | `x × y` |
+| `mazda` | `x mazda y` | `x > y` |
+| `dunpa` | `x dunpa y` | `x = y` as integers |
+| `vorta` | `t vorta i` | element `i` of tuple `t` |
 
-Tuples are indexed through a field-shaped accessor; the exact spelling is part
-of Q11. Out-of-range or non-integer indices fail. The prelude is open:
-functions are added by spec revision, not by user code. User code binds
-identifiers; nothing is reserved, so a user binding may shadow a prelude word.
-Codata fields such as `kansa` and `resta` are field-shaped and are not prelude
-functions; they come from interface declarations (`docs/03-codata.md`).
+Each of these is a field whose value is a lambda, so the arguments after the
+accessor are applied to it: `1 sumta 2` is `1 + 2`. Out-of-range or
+non-integer indices fail. The prelude is open: accessors are added by spec
+revision, not by user code. User code binds identifiers; nothing is reserved, so
+a user binding may shadow a prelude word. Codata fields such as `kansa` and
+`resta` are field-shaped and are not prelude accessors; they come from interface
+declarations (`docs/03-codata.md`).
 
-> **Q11 consequence.** The prelude names above (`sumi`, `diku`, `pili`, `mazu`,
-> `duni`) are term-shaped, so they cannot be accessors in a bridi. Either the
-> prelude is re-spelled in field shape or term-shaped words are allowed as
-> accessors under a positional rule. See `docs/99-open-questions.md` Q11.
+Ordering relations such as `mazda` are propositions: they succeed by yielding
+the empty tuple and fail otherwise, so they appear in sequences rather than in
+arithmetic.
 
 ## 2.9 Worked example
 
-`append` over tuples, written without pattern-matching sugar:
+`append` over tuples. The callable object has one field, `panva`, whose value is
+the lambda:
 
 ```
-panen ban kot = (ban = () ; kot) | (ban = (vun, tam) ; (vun, panen tam kot))
+panen = { # panva = \ban, kot ->
+    (ban = () ; kot)
+  | (ban = (vun, tam) ; (vun, # panva tam kot)) }
 ```
 
 Read as: "if `ban` is the empty tuple, yield `kot`; otherwise, if `ban` is a
 pair, yield a pair of the head and the append of the tail." The two sequences
-are a choice. If neither matches, the definition fails.
+are a choice. If neither matches, the call fails.
 
 The parentheses matter: `;` binds looser than `|`, so a choice of two sequences
 must group each sequence. Written without them, the expression would be one
 sequence whose second step is a choice.
 
-> The tail call `panen tam kot` is a bridi, so `panen` must be field-shaped for
-> it to parse; as written it is term-shaped and the parser rejects it. That is
-> exactly Q11, and this example is subject to its answer. The pattern-matching
-> idea it illustrates is unaffected.
+The recursive call is `# panva tam kot`: `#` is the object under definition, so
+the lambda closes over it and the fixpoint at the top of the literal makes the
+recursion work. From outside, the call is `panen panva () (ban, ())` — project
+`panva` from `panen`, then apply it to the two arguments.
 
 ## 2.10 What is not in the core
 
 - No generic `let`. Write `?<term> -> <term> = <expr> ; <body>`.
-- No general application. Elimination is observation (a bridi); how a
-  parameterised definition is called is Q11.
+- No general application. Elimination is observation (a bridi): an accessor is
+  projected and then applied to the arguments in the same sequence. There is no
+  `f(x)` outside an observation, so a function is always a field's value; see
+  Q11.
 - No `if`. Write `!{ (<term> = 1 ; <then>) (<term> = 0 ; <else>) }`, or the
   thunk form of §2.6.
 - No `case`. Write a choice of equations.

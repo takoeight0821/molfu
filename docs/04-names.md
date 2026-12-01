@@ -112,6 +112,11 @@ the default; `data` marks a definition whose body is a tuple or integer, and
 definition is a lambda over its parameters; a codata definition is a literal,
 which elaborates to a fixpoint over a lambda.
 
+Since molfu has no general application, a `function` is called by storing it in
+a codata field and observing that field with arguments (`docs/99-open-questions.md`
+Q11). The kind is still a useful distinction for the name hash, because a lambda
+body and a literal body have different shapes.
+
 `bodies` is the interesting part:
 
 - Each member's body is serialized with local binders as de Bruijn indices.

@@ -136,9 +136,13 @@ level is an error: parenthesise the inner bridi.
   `kad = kad kansa = 0 ; kad resta = kad` is not a codata definition: its head
   is term-shaped, so it is a definition whose body is a sequence of equations.
 - `#` is valid only inside a literal. Outside one it is a parse error.
-- A definition head takes parameters, but the call form is the bridi. Naming
-  and calling a parameterised definition, and the spelling of prelude words, is
-  the open question Q11 in `docs/99-open-questions.md`.
+- A definition head takes parameters; the body is a lambda over them, so
+  `head p q = e` names the value `\p, q -> e`. It is a binding, not a call
+  form. To call it, put the lambda in a codata field and observe that field with
+  arguments: `panen = { # panva = \ban, kot -> … }` is called as
+  `panen panva () (ban, ())`. An observation's non-accessor atoms are applied to
+  the field's value, and that is the only application in the language. See
+  `docs/99-open-questions.md` Q11.
 
 ## 5.4 Ambiguities and how they are resolved
 

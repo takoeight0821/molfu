@@ -108,6 +108,11 @@ def tests : List (String × Bool) :=
     ("rt tuple", roundTrips "kad = (ba, (be, bu)) ."),
     ("rt program", roundTrips "!{ 1 | ~ } ."),
     ("rt inline literal", roundTrips "!{ ({ # kansa = 0 ; # resta = # }) kansa } ."),
+    ("rt call with args", roundTrips "!{ ((natsun panva 0) resta) kansa } ."),
+    ("rt callable literal",
+      roundTrips "natsun = { # panva = \\ban -> { # kansa = ban ; # resta = natsun panva (ban sumta 1) } } ."),
+    ("rt accessor in the middle", roundTrips "kad = ba kansa be ."),
+    ("rt accessor first", roundTrips "kad = kansa ba be ."),
     ("rt items", roundTrips "kad = 0 . be = 1 ."),
     ("rt tag", roundTrips "kad : nili \"tag\" = 0 .") ]
 

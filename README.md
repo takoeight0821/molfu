@@ -17,7 +17,9 @@ lexing, parsing, and printing; elaboration and evaluation are next.
 1. **Verse core.** `one` / `=` / choice / `fail`, with lazy let, lambda,
    constructors, patterns, and fix. Semantics follow *The Verse Calculus*
    (ICFP 2023), with deviations recorded in `docs/02-core.md`. General
-   application is replaced by codata observation.
+   application is replaced by codata observation, so a function is a field whose
+   value is a lambda: `natsun panva 0` observes `panva` at `natsun` and applies
+   it to `0`.
 2. **First-class codata.** Objects defined by copatterns are ordinary values:
    they can be stored in tuples, passed and returned, and stored in codata
    fields. A codata literal is an expression: `{ # kansa = 0 ; # resta = # }`.
@@ -64,6 +66,7 @@ lake test       # word shapes, lexing, parsing, parse/print round trips
 lake exe molfu tokens examples/stream.molfu
 lake exe molfu ast examples/stream.molfu
 lake exe molfu pretty examples/stream.molfu
+lake exe molfu pretty examples/nats.molfu
 ```
 
 | Module | Role |

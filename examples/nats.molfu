@@ -1,0 +1,6 @@
+surema { kansa: nili, resta: surema } .
+nat : surema = { # kansa = 0 ; # resta = # } .
+natsun = { # panva = \ban ->
+    { # kansa = ban ; # resta = natsun panva (ban sumta 1) } } .
+paron = { # panva = \ban -> (natsun panva ban, natsun panva ban) } .
+!{ ((paron panva 0) vorta 0) kansa }

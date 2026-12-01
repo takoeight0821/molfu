@@ -2,11 +2,11 @@
 
 Design questions raised while writing v0. Each entry states the question and its
 resolution. Numbers are stable IDs: a resolved entry stays in place and records
-its resolution and where the remaining question moved. Q1–Q10 are resolved;
-what remains for them is proof and measurement work, not design. The heavier
-entries are Q4 (observation) and Q5 (evaluation order), whose obligations are
-noted in their resolutions. Q11 is the one open design question, raised after
-the surface syntax was settled.
+its resolution and where the remaining question moved. Q1–Q11 are resolved;
+what remains is proof and measurement work, not design. The heavier entries are
+Q4 (observation) and Q5 (evaluation order), whose obligations are noted in their
+resolutions. Q11 was raised by the removal of general application and is the
+reason a function lives in a field.
 
 ## Q1. Confluence with recursive codata
 
@@ -125,37 +125,55 @@ control ordering (paper §5.3), but that is not a v0 goal. See
 
 ## Q11. Calling a parameterised definition
 
-**Open. Raised by the removal of general application.**
+**Resolved: all elimination is codata.**
 
-The surface syntax no longer has application. The only elimination form is a
-bridi: a juxtaposition with exactly one field-shaped word, the accessor. That is
-enough for codata (`kad kansa`) and for prelude-style relations (`1 2 sumta`),
-but two things are stranded:
+The surface syntax has no general application. The only elimination form is a
+bridi: a juxtaposition with exactly one field-shaped word, the accessor. That
+left two things stranded: a definition head is term-shaped and cannot be
+observed, and the prelude names (`sumi`, `diku`, …) were term-shaped too.
 
-1. A definition head is term-shaped (`panen ban kot = …`), and a definition
-   cannot be *observed*, because an accessor must be field-shaped. So a
-   parameterised definition has no call form.
-2. The prelude names (`sumi`, `diku`, `pili`, `mazu`, `duni`) are term-shaped
-   and cannot be accessors either. Tuples used to be indexed by application,
-   `(10, 27, 32)(1)`.
+The resolution is to make application reachable only *through* a projection. An
+observation with arguments projects the field and then applies the projected
+value:
 
-Two resolutions are possible.
+```
+a f b c     ==  (f projected from a) applied to b and c
+```
 
-- **(A) All elimination is codata.** A callable is a codata object whose field
-  is the accessor: `panen = { # panva = \ban, kot -> … }`, called as
-  `() (ban, ()) panva`. A definition with a parameter list becomes sugar, or is
-  dropped. Prelude words are re-spelled in field shape (`sumi` → `sumta`,
-  `diku` → `dikta`, `pili` → `pilta`, `mazu` → `mazda`, `duni` → `dunpa`), and
-  an observation that carries arguments applies the field's value to them —
-  Malgo's `#(args).field`. This keeps one elimination rule and one meaning per
-  word shape.
-- **(B) Accessors may be term-shaped.** Then the shape no longer identifies the
-  accessor, so position must: the accessor is the last atom, or the first.
-  That contradicts "the accessor may appear in any position" and reintroduces a
-  positional rule that the shape axis was meant to remove.
+So a function lives in a field. A definition with parameters still names a
+lambda value; to call it, put the lambda in a codata field and observe that
+field with arguments:
 
-Recommendation: (A). It is the only option that keeps the shape axis meaningful
-while leaving application out, and it makes the "lambdas are largely
-expressible via codata" claim literal: a lambda stored in a field is a function.
+```
+panen = { # panva = \ban, kot ->
+    (ban = () ; kot) | (ban = (vun, tam) ; (vun, # panva tam kot)) } .
+```
 
-Not blocking M1: the lexer, parser, and printer do not depend on the answer.
+`# panva tam kot` is the recursive call: `#` is the object under definition, so
+the lambda closes over itself, and the fixpoint at the top of the literal makes
+the recursion work. From outside, `panen panva () (ban, ())` is
+`panen((), (ban, ()))`.
+
+The consequences:
+
+1. **A parameter list stays.** `head p q = e` binds `\p, q -> e` to `head`, as
+   `docs/02-core.md` §2.7 already said. It is not a call form; it is a lambda
+   binding, and it is useful as a value to store in a field.
+2. **Prelude words are re-spelled in field shape.** `sumi` → `sumta`,
+   `diku` → `dikta`, `pili` → `pilta`, `mazu` → `mazda`, `duni` → `dunpa`, and
+   the tuple index becomes `vorta`. Integers and tuples are primitive codata
+   whose fields are those accessors, so `x sumta y` is `x + y` and
+   `t vorta i` is element `i` of `t`.
+3. **One elimination rule, one meaning per shape.** A field-shaped word is
+   always an accessor; a term-shaped word is always a value. Option (B) —
+   letting term-shaped words be accessors — was rejected because it would make
+   the shape stop identifying the accessor and force a positional rule, which
+   is what the shape axis exists to avoid.
+
+The residual cost is that a lambda-valued binding cannot be called without
+wrapping it in a literal, and that v0's annotation language has no function
+type, so the field of a callable object is annotated loosely or not at all.
+Both are surface inconveniences, not semantic gaps.
+
+This did not block M1: the lexer, parser, and printer do not depend on the
+answer.

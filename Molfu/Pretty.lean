@@ -33,7 +33,12 @@ partial def Expr.render (p : Nat) (e : Expr) : String :=
     | .seq a b => Expr.render 1 a ++ " ; " ++ Expr.render 0 b
     | .eq a b => Expr.render 2 a ++ " = " ++ Expr.render 1 b
     | .choice a b => Expr.render 3 a ++ " | " ++ Expr.render 2 b
-    | .obs acc args => joinWith " " (args.map (Expr.render 4) ++ [acc.text])
+    -- The accessor's own position is not kept in the AST, so print it second:
+    -- the first atom is the object, as in `kad kansa` and `# kansa`.
+    | .obs acc args =>
+        match args with
+        | [] => acc.text
+        | a :: rest => joinWith " " (Expr.render 4 a :: acc.text :: rest.map (Expr.render 4))
     | .lam ps b => "\\" ++ joinWith ", " (ps.map (·.text)) ++ " -> " ++ Expr.render 0 b
     | .exists w b => "?" ++ w.text ++ " -> " ++ Expr.render 0 b
     | .one e => "!{" ++ Expr.render 0 e ++ "}"
