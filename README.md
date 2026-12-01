@@ -5,7 +5,8 @@ logical variables, equations, and choice, plus first-class codata. It has **no
 reserved words**: the syntax is carried entirely by operators, and every
 alphabetic word is an identifier. Identifiers borrow Lojban's *idea* — the shape
 of a word is determined by its spelling — but not Lojban's rules. The rules
-here are our own, chosen for convenience.
+here are our own, chosen for convenience. A word's spelling decides one thing
+only: whether it is a **field** (observed) or a **term** (bound).
 
 Status: **specification draft (v0)**. There is no implementation yet. The
 documents in `docs/` are the normative spec and everything is subject to change.
@@ -20,8 +21,8 @@ documents in `docs/` are the normative spec and everything is subject to change.
    fields. Data is what you can unify; codata is what you can only observe.
 3. **Mechanical identifiers.** Every user binding gets an identifier computed
    from its content — its AST, its call graph, and its type — and spelled as a
-   Lojban-shaped name word. Display names are metadata and never affect the
-   computed name.
+   term-shaped word. Display names are metadata and never affect the computed
+   name.
 
 ## Reading order
 
@@ -47,9 +48,10 @@ a type checker.
 
 ## Naming
 
-`molfu` is a coined predicate-shaped word (consonant-initial, vowel-final, one
-internal consonant pair). It is a valid word in the language it names. Its
-assigned place structure is:
+`molfu` is a coined word (consonant-initial, vowel-final, one internal
+consonant pair). It is a valid word in the language it names, though it is
+field-shaped and therefore never used as a binding in source. Its assigned
+place structure is:
 
 > **molfu**: x1 is a well-formed molfu program; x2 is the value it yields.
 

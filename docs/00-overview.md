@@ -23,7 +23,9 @@ calculus does not have: **codata as a first-class value**.
   for humans and never leak into the computed name.
 - **G4. No reserved words.** The syntax is carried entirely by operators. Every
   alphabetic word is an identifier, so the lexer never asks "is this a
-  keyword?" and no identifier needs quoting or escaping.
+  keyword?" and no identifier needs quoting or escaping. The only thing a word's
+  spelling decides is whether it is a field or a term, which is a kind, not a
+  keyword.
 
 ## Non-goals
 
@@ -61,9 +63,9 @@ This is not a new principle. It is the Verse calculus's own `u-fail` rule —
 
 molfu takes two things from Lojban:
 
-1. **Word shape from spelling.** Two shapes — predicate (vowel-final) and name
-   (consonant-final) — are disjoint by their first and last letter. The shape is
-   a readability and naming convention, not a grammar category.
+1. **Word shape from spelling.** Two shapes — **field** (vowel-final with one
+   internal consonant pair) and **term** (everything else valid) — are disjoint
+   by construction. The shape is a kind: a field is observed, a term is bound.
 2. **Open syllables.** Generated names are consonant/vowel sequences. They are
    pronounceable and sortable.
 

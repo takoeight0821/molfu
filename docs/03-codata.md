@@ -27,15 +27,15 @@ A codata type is declared as an interface: a set of named fields, each with a
 type.
 
 ```
-surema { kansa: nilji, resta: surema }
+surema { kansa: nili, resta: surema }
 ```
 
-Reads: "the interface `surema` has field `kansa` of type `nilji` and field
+Reads: "the interface `surema` has field `kansa` of type `nili` and field
 `resta` of type `surema`."
 
-- Field names are **predicate words** (vowel-final). They are vocabulary, not
-  bindings, so they are hand-written.
-- Type names are predicate words too. `nilji` is the integer type.
+- Field names are **field-shaped words** (vowel-final with one internal
+  consonant pair). They are labels, not bindings, so they are hand-written.
+- Type names are **term-shaped words**. `nili` is the integer type.
 - An interface is a type; it is never a value. You cannot put an interface in a
   tuple.
 
@@ -58,15 +58,15 @@ Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
 - The right side is the field's value. It may be a choice; see §3.5.
 - Every field of the interface must have a clause. A missing clause is an
   error; an extra clause is an error.
-- The object's name is a **name** word, like any other user binding. It gets a
-  mechanical name in the ABI.
+- The object's name is a **term-shaped** word, like any other user binding. It
+  gets a mechanical name in the ABI.
 
 A clause is written with `=`, but it is **definitional, not unification**. The
 left side names a field of the object being defined; the right side is that
-field's value. The type checker tells the two apart: if the left side is an
-observation of a codata-typed name under definition, the `=` is a clause;
-otherwise it is a runtime equation. §3.1's rule still holds — a codata value
-never appears on either side of a *runtime* `=`.
+field's value. The **shape** tells the two apart: the left side's head is
+field-shaped, so the parser already knows it is a clause and not a runtime
+equation. No type checker is needed for the discrimination. §3.1's rule still
+holds — a codata value never appears on either side of a *runtime* `=`.
 
 The object is recursive: `resta(kad)` is `kad` itself. This is how streams and
 infinite structures are written.
@@ -176,11 +176,11 @@ observation diverges will diverge.
 ## 3.9 Worked example
 
 ```
-surema { kansa: nilji, resta: surema }
+surema { kansa: nili, resta: surema }
 
 nat : surema = kansa(nat) = 0 ; resta(nat) = nat
 
-natsun ban : surema = kansa(natsun(ban)) = ban ; resta(natsun(ban)) = natsun(sumji(ban, 1))
+natsun ban : surema = kansa(natsun(ban)) = ban ; resta(natsun(ban)) = natsun(sumi(ban, 1))
 
 !{kansa(natsun(0))}            -- 0
 !{kansa(resta(natsun(0)))}     -- 1

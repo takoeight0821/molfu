@@ -27,18 +27,29 @@ the words in a molfu program are all identifiers.
 ## Word shapes
 
 Every word is an identifier. Two shapes are recognised, and the shape is
-determined by the first and last letter and by the word's internal structure.
+decided by the word's final letter and whether it contains an internal
+consonant pair.
 
-| Shape | Form | Convention |
+| Shape | Form | Role |
 |---|---|---|
-| **predicate** | starts with a consonant, ends with a vowel, at least two syllables | built-in vocabulary, fields, types |
-| **name** | starts with a consonant, ends with a consonant, at least one syllable | user bindings, generated identifiers |
+| **field** | starts with a consonant, ends with a vowel, exactly one internal consonant pair | codata field labels; observations |
+| **term** | every other valid word: consonant-initial and vowel-final without a pair, or consonant-final | bindings, functions, types, generated identifiers |
 
-The shape is a *convention for readability and naming*, not a grammar category:
-the parser treats every word as an identifier, and a definition may use either
-shape. The distinction survives because it is useful: a reader can tell at a
-glance whether a word is vocabulary or a user binding, and generated names are
-always name-shaped.
+> A word is **field-shaped** iff it ends in a vowel and contains exactly one
+> internal consonant pair. Every other valid word is **term-shaped**.
+
+The shape is a **grammar category**, not just a convention. It is what lets the
+parser tell an observation from an application without a symbol table: the head
+of `kansa(kad)` is field-shaped, so it is an observation; the head of
+`panen(ban)` is term-shaped, so it is an application. The same signal tells a
+copattern clause from a runtime equation: `kansa(kad) = 0` is a clause, because
+`kansa` is field-shaped. See `docs/03-codata.md` and `docs/05-grammar.md`.
+
+The split is **kind**, not provenance. A field is a label that is observed; a
+term is a value that is bound. That difference has a semantic consequence —
+observation and application are different elimination rules — which is why the
+shape is worth carrying. Whether a word is built-in or user-written is not a
+semantic category and is not encoded.
 
 Two structural rules apply to every word:
 
@@ -55,14 +66,21 @@ Examples:
 
 | Word | Parse | Shape |
 |---|---|---|
-| `molfu` | mo + lf + u | predicate |
-| `banu` | ba + nu | predicate |
-| `sumji` | su + mj + i | predicate |
-| `sorta` | so + rta | predicate |
-| `ban` | ba + n | name |
-| `kot` | ko + t | name |
-| `banrot` | ba + nr + o + t | name |
-| `sortax` | so + rta + x | name |
+| `molfu` | mo + lf + u | field |
+| `kansa` | ka + nsa | field |
+| `resta` | re + sta | field |
+| `sorta` | so + rta | field |
+| `banu` | ba + nu | term |
+| `surema` | su + re + ma | term |
+| `ban` | ba + n | term |
+| `kot` | ko + t | term |
+| `banrot` | ba + nro + t | term |
+| `sortax` | so + rta + x | term |
+
+`molfu` is the language's own name; it happens to be field-shaped, which is
+harmless because the name is not a binding. `sorta` and `sortax` differ only in
+the final letter, and that difference is the whole shape rule: `sorta` is a
+field, `sortax` is a term.
 
 `bridi` is **not** a valid word: it starts with `br`, an initial cluster.
 `klesi` is invalid for the same reason. Lojban's vocabulary is not reusable
@@ -83,8 +101,9 @@ loop:
   otherwise                         -> stop
 ```
 
-The word is a **name** if it ended on a consonant, a **predicate** if it ended
-on a vowel. A run that breaks the shape rules is a lexical error.
+The word is **field-shaped** if it ended on a vowel and consumed exactly one
+pair; otherwise it is **term-shaped**. A run that breaks the shape rules is a
+lexical error.
 
 Whitespace separates words from operators and words from each other. Juxtaposing
 two words without a space produces a longer word or an error, never two words.
@@ -100,8 +119,8 @@ needed at any point.
 
 ## Bit budget
 
-Generated names are **plain open syllables plus a final consonant**, with no
-internal pair. A name of length `n` therefore has
+Generated names are **term-shaped**: plain open syllables plus a final
+consonant, with no internal pair. A name of length `n` therefore has
 
 ```
 85^n  ×  17  states
@@ -113,8 +132,9 @@ comfortable for a first version; the length is a spec constant, not a function
 of program size.
 
 The final consonant is always a single consonant, so "no consonant pair" is
-satisfied by construction. An internal pair would cost states and make the
-lexer branch, so generated names never use one.
+satisfied by construction. An internal pair would cost states, make the lexer
+branch, and push the name into the field shape, so generated names never use
+one.
 
 ## Deviations from Lojban
 
@@ -128,6 +148,7 @@ lexer branch, so generated names never use one.
 | pause may separate words | whitespace required | deterministic |
 | 5 vowels + stress rules | 5 vowels, no stress | not needed |
 | cmavo carry syntax | operators carry syntax | no reserved words |
+| 3 word classes (cmavo / gismu / cmene) | 2 shapes (field / term) | kind, not provenance |
 | ~1350 gismu with fixed places | coined vocabulary | places change upstream |
 
 The last row is the important one. Lojban's own documentation says gismu place

@@ -112,23 +112,25 @@ if e1 then e2 else e3
 ### Operators
 
 molfu has **no reserved words**. The syntax is carried entirely by operators;
-every alphabetic word is an identifier. See `docs/01-words.md`.
+every alphabetic word is an identifier. Words come in two shapes, `field` and
+`term`; the shape decides whether an application is an observation. See
+`docs/01-words.md`.
 
 | Operator | Meaning |
 |---|---|
-| `<name> <param>* = <expr>` | definition (item) |
-| `<name> <param>* : <type> = <expr>` | definition with a type |
-| `<name> { <field>: <type>, … }` | interface declaration (item) |
-| `<name> : <type>` | type annotation |
-| `\<name>, <name> -> <expr>` | lambda |
-| `?<name> -> <expr>` | existential |
+| `<term> <term>* = <expr>` | definition (item) |
+| `<term> <term>* : <type> = <expr>` | definition with a type |
+| `<term> { <field>: <type>, … }` | interface declaration (item) |
+| `<term> : <type>` | type annotation |
+| `\<term>, <term> -> <expr>` | lambda |
+| `?<term> -> <expr>` | existential |
 | `!{<expr>}` | `one{…}` |
 | `*{<expr>}` | `all{…}` |
 | `~` | `fail` |
 | `<expr1> = <expr2>` | equation |
 | `<expr1> ; <expr2>` | sequence |
 | `<expr1> <expr2>` | choice (juxtaposition) |
-| `<expr>(<expr1>, <expr2>)` | curried application |
+| `<expr>(<expr1>, <expr2>)` | application; an observation if the head is field-shaped |
 | `(<expr1>, <expr2>, …)` | tuple |
 | `(<expr>)` | grouping |
 | `"<string>"` | tag (in a definition head) |
@@ -137,34 +139,39 @@ every alphabetic word is an identifier. See `docs/01-words.md`.
 
 | Syntax | Core |
 |---|---|
-| `<name>` | variable |
+| `<term>` | variable |
 | `<integer>` | integer |
 | `(<expr>)` | grouping |
 | `(<expr1>, <expr2>, …)` | tuple |
 | `<expr1> <expr2>` | choice (space-separated) |
 | `<expr1>; <expr2>` | sequence |
 | `<expr1> = <expr2>` | equation |
-| `?<name> -> <expr>` | existential |
+| `?<term> -> <expr>` | existential |
 | `!{<expr>}` | `one{…}` |
 | `*{<expr>}` | `all{…}` |
 | `~` | `fail` |
-| `\<name>, <name> -> <expr>` | `λx. λy. e` |
-| `<name>(<expr1>, <expr2>)` | curried application |
+| `\<term>, <term> -> <expr>` | `λx. λy. e` |
+| `<term>(<expr1>, <expr2>)` | application |
+| `<field>(<expr1>, <expr2>)` | observation |
 
 Precedence, tightest first: application, choice, `=`, `;`. `,` separates
-arguments; `=` and `;` are right-associative.
+arguments; `=` and `;` are right-associative. An application whose head is
+field-shaped is an observation; the shape, not the syntax, decides. A
+field-shaped head is what makes a copattern clause a clause rather than an
+equation.
 
 ### Definitions
 
 ```
-<name> <param>* = <expr>
-<name> <param>* : <type> = <expr>
-<name> <param>* : <type> "<tag>" = <expr>
+<term> <term>* = <expr>
+<term> <term>* : <type> = <expr>
+<term> <term>* : <type> "<tag>" = <expr>
 ```
 
-A definition binds a name to a lambda over its parameters. The type annotation
-and the tag are optional; the type is not checked in v0. Both are part of the
-name hash.
+A definition binds a term-shaped name to a lambda over its parameters. The head
+and every parameter must be term-shaped; a field-shaped head is a field
+declaration, not a definition. The type annotation and the tag are optional;
+the type is not checked in v0. Both are part of the name hash.
 
 ### Programs
 
@@ -184,23 +191,23 @@ of the expression, or failure.
 
 ## 2.8 Prelude
 
-The prelude is deliberately small. Its words are predicate-shaped with fixed
+The prelude is deliberately small. Its words are term-shaped with fixed
 places.
 
-| Predicate | Places | Meaning |
+| Function | Places | Meaning |
 |---|---|---|
-| `sumji` | x1, x2 → x3 | x3 is x1 + x2 |
-| `difku` | x1, x2 → x3 | x3 is x1 − x2 |
-| `pilji` | x1, x2 → x3 | x3 is x1 × x2 |
-| `mazdu` | x1, x2 | x1 > x2 |
-| `dunli` | x1, x2 | x1 = x2 as integers |
+| `sumi` | x1, x2 → x3 | x3 is x1 + x2 |
+| `diku` | x1, x2 → x3 | x3 is x1 − x2 |
+| `pili` | x1, x2 → x3 | x3 is x1 × x2 |
+| `mazu` | x1, x2 | x1 > x2 |
+| `duni` | x1, x2 | x1 = x2 as integers |
 
 Tuples are indexed by applying them to an integer: `(10, 27, 32)(1)` is `27`.
-Out-of-range or non-integer indices fail. The prelude is open: predicates are
+Out-of-range or non-integer indices fail. The prelude is open: functions are
 added by spec revision, not by user code. User code binds identifiers; nothing
 is reserved, so a user binding may shadow a prelude word. Codata fields such as
-`kansa` and `resta` are not prelude predicates; they come from interface
-declarations (`docs/03-codata.md`).
+`kansa` and `resta` are field-shaped and are not prelude functions; they come
+from interface declarations (`docs/03-codata.md`).
 
 ## 2.9 Worked example
 
@@ -220,8 +227,8 @@ be one sequence whose second step is a choice.
 
 ## 2.10 What is not in the core
 
-- No `let`. Write `?<name> -> <name> = <expr> ; <body>`.
-- No `if`. Write `!{ (<name> = 1 ; <then>) (<name> = 0 ; <else>) }`, or the
+- No `let`. Write `?<term> -> <term> = <expr> ; <body>`.
+- No `if`. Write `!{ (<term> = 1 ; <then>) (<term> = 0 ; <else>) }`, or the
   thunk form of §2.6.
 - No `case`. Write a choice of equations.
 - No `data` declarations. Tuples are the only data constructor.

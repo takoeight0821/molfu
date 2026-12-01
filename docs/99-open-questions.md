@@ -91,7 +91,7 @@ borrowed from Lojban, because Lojban's places are unstable.
 
 - *Current position*: small, closed, coined.
 - *What would resolve it*: deciding whether the prelude should be written in
-  molfu itself (self-hosting) or stay as primitive predicates.
+  molfu itself (self-hosting) or stay as primitive functions.
 
 ## Q10. Effects
 

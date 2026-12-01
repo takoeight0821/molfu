@@ -4,12 +4,12 @@
 
 molfu has two naming layers, and they are deliberately separate.
 
-| Layer | Written by | Class | Role |
+| Layer | Written by | Shape | Role |
 |---|---|---|---|
-| **display name** | the programmer | name word | source handle, documentation |
-| **machine name** | namegen | name word | ABI, linking, caching |
+| **display name** | the programmer | term | source handle, documentation |
+| **machine name** | namegen | term | ABI, linking, caching |
 
-- The source uses display names. They are name words, so they are in the same
+- The source uses display names. They are term-shaped, so they are in the same
   shape as machine names and the substitution is shape-preserving.
 - The ABI uses machine names. The compiler replaces every display name with the
   computed name of its definition.
@@ -66,7 +66,7 @@ Kept:
 
 - the AST shape,
 - literals,
-- references to prelude predicates (fixed vocabulary),
+- references to prelude functions (fixed vocabulary),
 - type annotations,
 - tags.
 
@@ -88,10 +88,16 @@ For each SCC, in topological order:
 
 ```
 namegen  = 1
-kind     = "data" | "codata" | "predicate"
+kind     = "data" | "codata" | "function"
 type     = normalized type annotation, or "⊥" if absent
 bodies   = [ canonical body of each member, in canonical order ]
 ```
+
+`kind` is the definition's elimination rule: `data` is eliminated by
+unification, `codata` by observation, `function` by application. In v0 every
+definition is a lambda, so `function` is the default; `data` marks a definition
+whose body is a tuple or integer, and `codata` marks an object defined by
+copattern clauses.
 
 `bodies` is the interesting part:
 
@@ -141,16 +147,17 @@ feature vectors are equal.
 5. Map final index `0 … 16` to the same consonant order.
 6. Concatenate: `s0 s1 s2 s3 s4 s5 final`.
 
-The result is a name word of 6 open syllables plus a final consonant: about
-42.5 bits. Generated names never use an internal consonant pair, so the lexer
-treats them as plain name words.
+The result is a term-shaped word of 6 open syllables plus a final consonant:
+about 42.5 bits. Generated names never use an internal consonant pair, so the
+lexer treats them as ordinary term words.
 
 ### Why there is nothing to collide with
 
-molfu has no reserved words; the syntax is operators. A generated name is a
-name word — consonant-initial and consonant-final — so it is a well-formed
+molfu has no reserved words; the syntax is operators. A generated name is
+term-shaped — consonant-initial and consonant-final — so it is a well-formed
 identifier like any other. It cannot collide with syntax because syntax is not
-made of words. The lexical rules, not a reserved-word list, guarantee this.
+made of words, and it cannot collide with a field because it is term-shaped.
+The lexical rules, not a reserved-word list, guarantee this.
 
 ## 4.9 Dedupe and collisions
 
@@ -189,7 +196,7 @@ source.
 | **Irrelevance** | Comments, display names, positions, declaration order, and file split never change a name. |
 | **Locality** | Changing a definition changes its SCC and its transitive callers only. |
 | **Injectivity** | Distinct SCCs get distinct names; truncation collisions are errors. |
-| **Class safety** | Generated names are always valid name words. Since nothing is reserved, they cannot collide with syntax. |
+| **Shape safety** | Generated names are always term-shaped. Since nothing is reserved, they cannot collide with syntax, and since they are term-shaped they cannot collide with a field. |
 
 ## 4.12 The manifest
 
@@ -200,7 +207,7 @@ namegen emits `molfu.names.json`:
   "namegen": 1,
   "names": {
     "banotikuvamet": {
-      "kind": "data",
+      "kind": "function",
       "type": "⊥",
       "display": ["sortax"],
       "source": ["src/sort.molfu:12:1"],
