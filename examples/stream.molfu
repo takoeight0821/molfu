@@ -1,0 +1,8 @@
+-- A stream interface. `kansa` is the head, `resta` the tail.
+surema { kansa: nili, resta: surema } .
+
+-- The constant-zero stream. `#` is the object being defined.
+kad : surema = { # kansa = 0 ; # resta = # } .
+
+-- Observe the head of the stream.
+sorkon : nili = kad kansa .

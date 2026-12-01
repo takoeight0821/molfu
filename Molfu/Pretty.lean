@@ -1,0 +1,61 @@
+/-
+Printing an AST back to source.
+
+Used by the round-trip tests: `parse` then `render` then `parse` must give the
+same tree. The printer is deliberately plain; it is not the language's
+formatter.
+-/
+
+import Molfu.Syntax
+
+namespace Molfu
+
+/-- Join with a separator, avoiding a dependency on a library helper. -/
+def joinWith (sep : String) : List String → String
+  | [] => ""
+  | [x] => x
+  | x :: rest => x ++ sep ++ joinWith sep rest
+
+partial def Ty.render : Ty → String
+  | .name w => w.text
+  | .record fs => "{" ++ joinWith ", " (fs.map fun (w, t) => s!"{w.text}: {t.render}") ++ "}"
+  | .tuple ts => "(" ++ joinWith ", " (ts.map Ty.render) ++ ")"
+  | .bottom => "⊥"
+
+/-- `p` is the minimum precedence that does not need parentheses. -/
+partial def Expr.render (p : Nat) (e : Expr) : String :=
+  let s :=
+    match e with
+    | .var w => w.text
+    | .int n => toString n
+    | .self => "#"
+    | .tuple es => "(" ++ joinWith ", " (es.map (Expr.render 0)) ++ ")"
+    | .seq a b => Expr.render 1 a ++ " ; " ++ Expr.render 0 b
+    | .eq a b => Expr.render 2 a ++ " = " ++ Expr.render 1 b
+    | .choice a b => Expr.render 3 a ++ " | " ++ Expr.render 2 b
+    | .obs acc args => joinWith " " (args.map (Expr.render 4) ++ [acc.text])
+    | .lam ps b => "\\" ++ joinWith ", " (ps.map (·.text)) ++ " -> " ++ Expr.render 0 b
+    | .exists w b => "?" ++ w.text ++ " -> " ++ Expr.render 0 b
+    | .one e => "!{" ++ Expr.render 0 e ++ "}"
+    | .all e => "*{" ++ Expr.render 0 e ++ "}"
+    | .fail => "~"
+    | .literal cs =>
+        "{ " ++ joinWith " ; " (cs.map fun (l, r) => Expr.render 3 l ++ " = " ++ Expr.render 1 r) ++ " }"
+  if Expr.precedence e < p then "(" ++ s ++ ")" else s
+
+/-- Render an item, including its terminating `.`. -/
+partial def Item.render : Item → String
+  | .defn head params ty tag body =>
+      let tyPart := match ty with | some t => " : " ++ t.render | none => ""
+      let tagPart := match tag with | some s => s!" \"{s}\"" | none => ""
+      joinWith " " (head.text :: params.map (·.text)) ++ tyPart ++ tagPart
+        ++ " = " ++ Expr.render 0 body ++ " ."
+  | .iface name fields =>
+      name.text ++ " { "
+        ++ joinWith ", " (fields.map fun (w, t) => s!"{w.text}: {t.render}") ++ " } ."
+  | .program body => "!{" ++ Expr.render 0 body ++ "} ."
+
+def Module.render (m : Module) : String :=
+  joinWith "\n" (m.items.map Item.render)
+
+end Molfu
