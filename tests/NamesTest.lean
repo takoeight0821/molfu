@@ -51,10 +51,36 @@ def nameLenOk (src : String) : Bool :=
   | .ok [] => false
   | .ok pairs => pairs.all fun (_, n) => n.length == 2 + 2 + 2 * Names.digestLen + 1
 
+/-- A name is `root + affix + digest + terminator`: an odd length of at least
+three syllables plus a consonant, grown by one syllable per collision. -/
 def namesHaveLen (src : String) : Bool :=
   match nameMap src with
   | .error _ => false
-  | .ok pairs => pairs.all fun (_, n) => n.length == 17
+  | .ok pairs =>
+      pairs.all fun (_, n) => n.length >= 7 && (n.length - 3) % 2 == 0
+
+/-- A module of `n` distinct definitions whose structure is the same, so their
+names all start from the same root and affix and must grow on collision. -/
+def manyDefs (n : Nat) (reverse : Bool) : String :=
+  let cons := "pbtkgfvs".toList
+  let vows := "aeiou".toList
+  let words := (cons.flatMap fun c => vows.map fun v => s!"{c}{v}")
+      ++ (cons.flatMap fun c => vows.map fun v => s!"{c}{v}n")
+  let idx := if reverse then (List.range n).reverse else List.range n
+  String.intercalate "" (idx.map fun i =>
+    s!"{words.getD i "pa"} = {i} .\n")
+
+def namesOf (src : String) : List String :=
+  match nameSet src with
+  | .ok ns => ns
+  | .error _ => []
+
+def growsOnCollision (n : Nat) : Bool :=
+  let ns := namesOf (manyDefs n false)
+  ns.length == n && ns.eraseDups.length == n && ns.any (fun s => s.length > 7)
+
+def growthIsOrderIndependent (n : Nat) : Bool :=
+  namesOf (manyDefs n false) == namesOf (manyDefs n true)
 
 /-- The first syllable of a definition's name. -/
 def prefixIs (src display head : String) : Bool :=
@@ -163,7 +189,14 @@ def namesTests : List (String × Bool) :=
     ("names: names are distinct", namesAreDistinct streamSrc),
     -- the morphology: root says kind and recursion, affix says arity/branching
     ("names: length is root + affix + digest + terminator", nameLenOk "kad = 0 ."),
-    ("names: every name has the same length", namesHaveLen streamSrc),
+    ("names: length is three syllables plus a consonant",
+      match nameOf "kad = 0 ." "kad" with
+      | some n => n.length == 7
+      | none => false),
+    ("names: lengths are odd and at least 7", namesHaveLen streamSrc),
+    ("names: a collision grows the digest", growsOnCollision 80),
+    ("names: growth does not depend on declaration order",
+      growthIsOrderIndependent 80),
     ("names: root data", prefixIs "kad = 0 ." "kad" "da"),
     ("names: root function", prefixIs "kad = \\ba -> ba ." "kad" "fa"),
     ("names: root codata", prefixIs "kad = { # kansa = 0 } ." "kad" "ka"),
@@ -180,7 +213,7 @@ def namesTests : List (String × Bool) :=
     -- the golden name: `namegen = 2` is pinned on purpose
     ("names: golden",
       match nameOf "kad = 0 ." "kad" with
-      | some n => n == "dapavicubuzikevax"
+      | some n => n == "dapavid"
       | none => false),
     ("names: digest is stable",
       match Names.runSource "kad = 0 ." with

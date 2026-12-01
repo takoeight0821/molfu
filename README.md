@@ -80,7 +80,7 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 151 checks: words, lexing, parsing, round trips,
+lake test       # 154 checks: words, lexing, parsing, round trips,
                 # namegen (morphology), elaboration, types
 
 lake exe molfu tokens examples/stream.molfu

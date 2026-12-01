@@ -18,8 +18,8 @@ checking, and — if you care to — copying the names back.
 
 ```
 programmer writes      kad = 0 .
-checker says           kad  ->  dapavicubuzikevax
-canonical source       dapavicubuzikevax = 0 .
+checker says           kad  ->  dapavid
+canonical source       dapavid = 0 .
 ```
 
 There is no display name anywhere: no comment, no tag, no metadata, no field of
@@ -190,15 +190,24 @@ name = root + affix + digest + terminator
 So `kat` reads "codata, arity two", `fe` reads "function, recursive", and the
 prefix of a name can be read without looking anything up.
 
-**Digest.** Six syllables, from the SHA-256 of the serialization, read as
-base-85 digits in little-endian order, then a terminator consonant from the same
+**Digest.** One syllable, from the SHA-256 of the serialization, read as a
+base-85 digit in little-endian order, then a terminator consonant from the same
 number. Every syllable is one of the 85 `C V` pairs of `docs/01-words.md`, so a
 name is always consonant-initial, vowel-consonant alternating, and
 consonant-final: term-shaped, which is the shape of a value.
 
-The digest space is `85 ^ 6 * 17 ≈ 2 ^ 42.5`. Two components whose
-serializations differ but whose digests agree do not collide: the digest grows
-by one syllable and the name is retried (§4.9).
+So the default name is **three syllables and a consonant** — `dapavid` for
+`kad = 0 .` — and the whole digest space of one structural class is
+`85 * 17 = 1445`, about 10.5 bits. That is deliberately small: names are short
+first and unique second. Two components whose serializations differ but whose
+digests agree do not collide, they cost a syllable: the digest grows by one
+syllable and the name is retried (§4.9). In a module of a few hundred
+definitions of the same shape, some names are therefore four or five syllables
+long, and that is the intended trade.
+
+The alternative — a fixed long digest — buys collision-freedom up front with
+seventeen-character names for every definition, including the first one in a
+file. Growing on collision puts the length where the multiplicity is.
 
 **Field names** are the same idea with the field shape (consonant-initial,
 vowel-final, exactly one internal consonant pair). They are derived in §4.10.
@@ -211,8 +220,12 @@ vowel-final, exactly one internal consonant pair). They are derived in §4.10.
 - **Collision.** Two components with *different* serializations must not share a
   name. When the digest of a new component lands on a name already taken by a
   different serialization, the digest grows by one syllable and the name is
-  retried: `85 ^ 7 * 17`, then `85 ^ 8 * 17`, and so on. A collision costs
+  retried: `85 ^ 2 * 17`, then `85 ^ 3 * 17`, and so on. A collision costs
   length, never correctness, so the name is injective by construction.
+- **Order.** Components whose dependencies are all named are compared by their
+  serializations, and the least is named first. So which component keeps the
+  short name on a collision is a function of content, not of the order the
+  source declared them in (§4.4).
 - **Injectivity is by construction**, and the manifest is checked against it
   before it is written.
 
@@ -307,7 +320,7 @@ namegen emits `molfu.names.json`:
 {
   "namegen": 2,
   "names": {
-    "dapavicubuzikevax": {
+    "dapavid": {
       "kind": "data",
       "type": "⊥",
       "recursive": false,
@@ -340,7 +353,10 @@ module. That is a deliberate, recorded break, not an accident. The name ABI is
 versioned like any other interface.
 
 `namegen = 1` was the pre-morphology algorithm: six syllables of hash and a
-terminator, no root, no affix. It is retired.
+terminator, no root, no affix. It is retired. `namegen = 2` began with a
+six-syllable digest and was shortened to one syllable plus growth before it was
+ever shipped; the version did not move, because no artifact outside this
+repository had been built with the longer form.
 
 ## 4.16 Implementation
 

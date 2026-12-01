@@ -9,8 +9,9 @@ references, so a name depends on a declaration's content and its transitive
 callees — never on comments, handles, positions, or declaration order.
 
 The word itself is morphological (`docs/04-names.md` §4.8): a root for the kind
-and the recursion, an affix for the arity and the branching, six digest
-syllables, and a terminator. `namegen = 2` is part of every serialization.
+and the recursion, an affix for the arity and the branching, one digest
+syllable, and a terminator: three syllables by default, grown by one syllable
+per collision. `namegen = 2` is part of every serialization.
 -/
 
 import Molfu.Syntax
@@ -305,12 +306,13 @@ def vowels : Array Char := #['a', 'e', 'i', 'o', 'u']
 |---|---|---|
 | root | 1 | kind × recursion: the broad structure |
 | affix | 1 | arity bucket × branching bucket |
-| digest | 6 | the hash, base 85; grows by one on collision |
+| digest | 1 | the hash, base 85; grows by one on collision |
 | terminator | 1 consonant | makes the word term-shaped |
 
-The digest covers `85 ^ 6 * 17 ≈ 2 ^ 42.5` names; when two different
-serializations land on one name the digest grows by a syllable, so a collision
-costs length rather than correctness. -/
+The default digest is one syllable, so a name is three syllables and a
+terminator and the space of one structural class is `85 * 17 = 1445`. When two
+different serializations land on one name the digest grows by a syllable, so a
+collision costs length rather than correctness. -/
 
 /-- The root table: consonant by kind, vowel `a` plain and `e` recursive. -/
 def rootSyllables : Array String := #["da", "de", "ka", "ke", "fa", "fe", "na", "ne"]
@@ -352,8 +354,9 @@ def tailOf (n : Nat) (digestLen : Nat) : String := Id.run do
     s := s.push (vowels[i % 5]!)
   return s.push (consonants[rest % 17]!)
 
-/-- The default digest length. Collisions grow it (`run`). -/
-def digestLen : Nat := 6
+/-- The default digest length: one syllable, so a name is three syllables and a
+terminator. Collisions grow it (`nameAll`). -/
+def digestLen : Nat := 1
 
 /-- The machine name of one component. -/
 def wordOf (kind : Kind) (recursive : Bool) (arity branches : Nat) (n : Nat)
@@ -492,14 +495,25 @@ partial def nameAll (ctx : Ctx) (pending : List Nat) (named : List (Nat × Strin
       match fuel with
       | 0 => throw "namegen: could not order the components"
       | f + 1 =>
-          let ready := pending.find? fun k =>
+          -- Every component whose dependencies are named. Their serials are
+          -- comparable, so the least one is taken first: which component gets
+          -- the short name on a collision must not depend on the order the
+          -- source declared them in (`docs/04-names.md` §4.4).
+          let ready := pending.filter fun k =>
             (ctx.depsOf k (ctx.groups.getD k [])).all fun j =>
               (named.find? (fun p => p.1 == j)).isSome
-          match ready with
-          | none => throw "namegen: the condensation is not acyclic"
-          | some k =>
+          if ready.isEmpty then throw "namegen: the condensation is not acyclic"
+          let mut cands : List (String × Nat) := []
+          for k in ready do
+            let g := ctx.groups.getD k []
+            let serial ← serialOf ctx named k g
+            cands := cands ++ [(serial, k)]
+          let best := cands.foldl (fun acc c => if strLt c.1 acc.1 then c else acc)
+                        (cands.headD ("", 0))
+          let k := best.2
+          let serial := best.1
+          do
               let g := ctx.groups.getD k []
-              let serial ← serialOf ctx named k g
               let ft := ctx.feats.getD k Feat.empty
               let n := digestNat (Sha256.digest serial.toUTF8)
               let rec pick : Nat → Nat → Except String (String × Nat)

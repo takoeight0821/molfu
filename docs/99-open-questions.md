@@ -92,9 +92,10 @@ name. See `docs/04-names.md` §4.1.
 ## Q7. Name length
 
 **Superseded by Q14.** The answer is no longer "six syllables of hash plus a
-terminator": a name is `root + affix + digest(6 syllables) + terminator`, about
-42.5 bits of digest, and a collision grows the digest by a syllable instead of
-being an error. See `docs/04-names.md` §4.8 and §4.9.
+terminator": a name is `root + affix + one digest syllable + terminator` — three
+syllables and a consonant — and a collision grows the digest by a syllable
+instead of being an error. Length is a property of how crowded a structural
+class is, not of the algorithm. See `docs/04-names.md` §4.8 and §4.9.
 
 ## Q8. Place structure and argument order
 
@@ -285,6 +286,9 @@ parts molfu changes, and why:
    a callee's name is inside the caller's serialization (Q-small locality), and
    `molfu diff` is how a cascade is inspected rather than prevented. The
    `root + affix` prefix is what stays stable and readable through it.
+
+Item 3 is stronger than the draft's: the default digest is one syllable (three
+syllables per name), so a name grows only when its structural class is crowded.
 
 `namegen = 2` implements items 1–3; item 4 was already true of `namegen = 1`;
 item 5 is vacuous. The certificate is the manifest of `docs/04-names.md` §4.14,
