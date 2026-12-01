@@ -17,7 +17,9 @@ calculus does not have: **codata as a first-class value**.
   desugared into them. No special forms beyond the core.
 - **G2. Codata that behaves like data.** A codata value can be put in a tuple,
   passed to a function, returned from a function, and stored in a codata field.
-  It is not a "syntax-only" object or a callback in disguise.
+  It is not a "syntax-only" object or a callback in disguise. A codata literal
+  `{ kansa(#) = 0 ; resta(#) = # }` is an expression, so it composes with the
+  rest of the core.
 - **G3. Identifiers computed, not chosen.** A binding's machine name is derived
   from its content. Unrelated edits do not rename anything. Display names are
   for humans and never leak into the computed name.

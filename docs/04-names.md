@@ -71,7 +71,9 @@ Kept:
 - tags.
 
 Local binders are alpha-renamed to de Bruijn indices. Top-level references are
-resolved to definition nodes and later replaced by machine names.
+resolved to definition nodes and later replaced by machine names. `#` in a
+codata literal is a fixed self-reference, not a display name; it is kept as-is
+and needs no alpha-renaming.
 
 ## 4.5 The definition graph and SCCs
 

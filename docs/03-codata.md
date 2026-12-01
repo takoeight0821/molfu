@@ -71,6 +71,48 @@ holds — a codata value never appears on either side of a *runtime* `=`.
 The object is recursive: `resta(kad)` is `kad` itself. This is how streams and
 infinite structures are written.
 
+### Literal form
+
+A codata value can also be written as a **literal**: a braced table of clauses.
+The hole `#` stands for the object being defined.
+
+```
+{ kansa(#) = 0 ; resta(#) = # }
+```
+
+Reads: "an object whose `kansa` is 0 and whose `resta` is the object itself."
+
+- Each clause is `field(target) = value`, where `target` is `#` or another
+  observation of `#`. The outermost observation names the field being defined;
+  the target is the object it is defined on. The first projection in the path
+  is the field the clause refines.
+- `#` is the object being defined. It may appear on the left side (as the
+  target) and on the right side (as the object).
+- The clauses are separated by `;`.
+- The literal's type is the interface whose field set matches the set of first
+  projections in its clauses. If several interfaces match, annotate the
+  definition's type.
+- The literal is an expression. It can be stored in a tuple, passed to a
+  function, returned, or stored in a field.
+
+The named form is sugar for a literal: the object's name replaces `#`.
+
+```
+kad : surema = { kansa(#) = 0 ; resta(#) = # }
+```
+
+is the same object as
+
+```
+kad : surema = kansa(kad) = 0 ; resta(kad) = kad
+```
+
+The braced form is the explicit literal; the unbraced form is kept for
+readability when the object is named. Both are codata values; neither is a
+lambda. The literal's clauses are copattern clauses, not equations, exactly as
+in the unbraced form. `#` is valid only inside a literal; outside one it is a
+parse error.
+
 ## 3.4 Observation
 
 An observation is an application of a field to an object:
@@ -121,6 +163,8 @@ A codata value is a value. It can be:
 - **returned from a function**: `makad ban = (kad, ban)`.
 - **stored in a codata field**: `vara { nervo: surema }` and
   `vad : vara = nervo(vad) = kad`.
+- **written inline**: `({ kansa(#) = 0 ; resta(#) = # }, 1)` is a tuple whose
+  first element is a literal.
 
 This is the point of the design. Earlier attempts in this workspace flatten
 copatterns into lambdas, which loses the object's identity and makes
@@ -203,3 +247,13 @@ paron ban = (natsun(ban), natsun(ban))
 The tuple is data; its elements are codata. The tuple is pattern-matched; the
 elements are only observed. `paron(0)` is a tuple; `paron(0)(0)` indexes its
 first element, which is the object `natsun(0)`; `kansa(…)` observes it.
+
+The same object as a literal, written inline:
+
+```
+!{kansa({ kansa(#) = 0 ; resta(#) = # })}   -- 0
+```
+
+The literal is an expression; it is observed immediately. The named form and the
+literal form denote the same object, and the literal can be stored wherever a
+value can.

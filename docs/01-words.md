@@ -16,7 +16,7 @@
 
 molfu has **no reserved words**. The syntax is made entirely of **operators**
 (symbols such as `=`, `;`, `,`, `(` `)`, `{` `}`, `:`, `->`, `\`, `?`, `!`,
-`*`, `~`). An alphabetic word is never a keyword: every word in a program is an
+`*`, `~`, `#`). An alphabetic word is never a keyword: every word in a program is an
 identifier. The parser therefore never asks "is this word reserved?"; it only
 separates words from operators.
 

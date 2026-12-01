@@ -40,6 +40,9 @@ choice, `=`, `;`. So a choice of sequences groups each sequence in parentheses.
 The paper writes both application and choice as juxtaposition. molfu brackets
 application (`e1(e2)`) so the two are unambiguous; choice stays juxtaposition.
 
+The codata literal `{ field(#) = e ; … }` is a derived form: it constructs a
+codata object with `#` as the fixpoint variable. See `docs/03-codata.md`.
+
 ## 2.3 Equations and unification
 
 `x = e` is an equation. It succeeds when `x` unifies with a value of `e`, and
@@ -131,6 +134,8 @@ every alphabetic word is an identifier. Words come in two shapes, `field` and
 | `<expr1> ; <expr2>` | sequence |
 | `<expr1> <expr2>` | choice (juxtaposition) |
 | `<expr>(<expr1>, <expr2>)` | application; an observation if the head is field-shaped |
+| `{ <field>(#) = <expr>; … }` | codata literal |
+| `#` | self-reference in a codata literal |
 | `(<expr1>, <expr2>, …)` | tuple |
 | `(<expr>)` | grouping |
 | `"<string>"` | tag (in a definition head) |
@@ -153,6 +158,8 @@ every alphabetic word is an identifier. Words come in two shapes, `field` and
 | `\<term>, <term> -> <expr>` | `λx. λy. e` |
 | `<term>(<expr1>, <expr2>)` | application |
 | `<field>(<expr1>, <expr2>)` | observation |
+| `{ <field>(#) = <expr>; … }` | codata literal |
+| `#` | self-reference (the fixpoint variable of a codata literal) |
 
 Precedence, tightest first: application, choice, `=`, `;`. `,` separates
 arguments; `=` and `;` are right-associative. An application whose head is

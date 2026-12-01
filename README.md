@@ -18,7 +18,8 @@ documents in `docs/` are the normative spec and everything is subject to change.
    Calculus* (ICFP 2023), with deviations recorded in `docs/02-core.md`.
 2. **First-class codata.** Objects defined by copatterns are ordinary values:
    they can be stored in tuples, passed and returned, and stored in codata
-   fields. Data is what you can unify; codata is what you can only observe.
+   fields. A codata literal is an expression: `{ kansa(#) = 0 ; resta(#) = # }`.
+   Data is what you can unify; codata is what you can only observe.
 3. **Mechanical identifiers.** Every user binding gets an identifier computed
    from its content — its AST, its call graph, and its type — and spelled as a
    term-shaped word. Display names are metadata and never affect the computed

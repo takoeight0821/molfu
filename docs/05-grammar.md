@@ -18,7 +18,7 @@ term        ::= word that is not a field
 
 integer     ::= [ "-" ] digit { digit }
 string      ::= '"' { character } '"'
-operator    ::= "=" | ";" | "," | ":" | "(" | ")" | "{" | "}"
+operator    ::= "#" | "=" | ";" | "," | ":" | "(" | ")" | "{" | "}"
               | "->" | "\\" | "?" | "!" | "*" | "~"
 ```
 
@@ -77,13 +77,21 @@ atom        ::= primary { "(" expr { "," expr } ")" }
 primary     ::= term
               | field
               | integer
+              | "#"
               | "(" expr ")"
               | "(" expr "," expr { "," expr } ")"
+              | literal
               | "?" term "->" expr
               | "!" "{" expr "}"
               | "*" "{" expr "}"
               | "~"
               | "\\" term { "," term } "->" expr
+
+literal     ::= "{" clause { ";" clause } "}"
+
+clause      ::= observation "=" eq
+
+observation ::= field "(" ( "#" | observation ) ")"
 ```
 
 ## 5.3 Notes
@@ -105,6 +113,12 @@ primary     ::= term
 - A definition head must be term-shaped. A field-shaped head is not a
   definition; it is a field declaration (an interface or a clause). The shape
   is a grammar category, not a readability convention.
+- `{ clause ; … }` is a **codata literal**. Its `#` is the object being defined;
+  each clause is an observation of `#`. The literal is an expression, so it can
+  be stored, passed, returned, or observed. An interface declaration is an
+  item; a literal is an expression. The position decides which brace form is
+  meant.
+- `#` is valid only inside a literal. Outside one it is a parse error.
 
 ## 5.4 Ambiguities and how they are resolved
 
@@ -118,6 +132,8 @@ primary     ::= term
 | `a = b c` | choice binds tighter than `=`, so `a = (b c)` |
 | `f(x)` application vs observation | head shape: field-shaped head is an observation, term-shaped head is an application |
 | `a = b` equation vs clause | left head shape: field-shaped head is a clause, term-shaped head is an equation |
+| `{ … }` literal vs interface | position: an item is an interface, an expression is a literal |
+| `#` self-reference vs identifier | `#` is an operator; no word is `#` |
 
 ## 5.5 Worked parse
 
