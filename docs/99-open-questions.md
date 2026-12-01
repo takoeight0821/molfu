@@ -20,13 +20,13 @@ primitive, whose rules are new; that is Q4. See `docs/03-codata.md` §3.7 and
 
 ## Q2. Mutable state and codata merging
 
-v0 merges SCCs with identical serialization, including codata. That is safe
-because v0 has no mutable state. Once state exists, two identical object
-definitions are no longer observationally identical.
-
-- *Current position*: merge everything in v0.
-- *What would resolve it*: when state is added, exempt codata SCCs from merging
-  and require a tag to disambiguate.
+**Resolved: molfu has no mutable state.** Merging SCCs with identical
+serialization is sound for the language's whole life, not just v0. Codata
+identity is bisimulation: in a pure language, two objects with identical
+definitions are observationally identical, so giving them one machine name is
+correct. No tag is needed to tell codata apart. The "when state is added"
+branch is closed — state is not added. See `docs/04-names.md` §4.9 and
+`docs/00-overview.md` N3.
 
 ## Q3. Types
 
@@ -104,10 +104,12 @@ borrowed from Lojban, because Lojban's places are unstable.
 
 ## Q10. Effects
 
-v0 has no effects. The Verse calculus leaves effects open and notes that they
-must be transactional. molfu's choice duplication makes effects hard: a choice
-inside an effect would duplicate the effect.
+molfu has no mutable state (Q2). The Verse calculus leaves effects open and
+notes that they must be transactional. molfu's choice duplication makes effects
+hard: a choice inside an effect would duplicate the effect.
 
-- *Current position*: pure v0.
+- *Current position*: pure. Q2 closed the mutable-state branch; what remains is
+  whether I/O or exceptions are added at all.
 - *What would resolve it*: a design for transactional effects on top of the
-  choice structure, or a decision to keep the language pure.
+  choice structure, or a decision to keep the language pure. The state branch is
+  already closed.

@@ -36,8 +36,9 @@ calculus does not have: **codata as a first-class value**.
   follow Lojban's phonology, grammar, or vocabulary.
 - **N2. Verse syntax compatibility.** molfu does not copy Verse's syntax. It
   copies the calculus.
-- **N3. Effects in v0.** No mutable state, no I/O, no exceptions. The Verse
-  calculus leaves effects open; molfu v0 stays pure.
+- **N3. Effects.** molfu has no mutable state, and no I/O or exceptions. The
+  Verse calculus leaves effects open; molfu stays pure. Purity is what keeps
+  codata merging sound (`docs/04-names.md` §4.9).
 - **N4. A type checker in v0.** Types are optional annotations. They are part
   of the name hash, but v0 does not check them. See `docs/99-open-questions.md`.
 

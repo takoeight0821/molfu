@@ -166,13 +166,14 @@ The lexical rules, not a reserved-word list, guarantee this.
 
 ## 4.9 Dedupe and collisions
 
-Two SCCs with the same serialization are the same definition. In v0 they are
+Two SCCs with the same serialization are the same definition. They are
 **merged**: one machine name, one ABI entry, and the manifest lists both display
-names. This is safe because v0 has no mutable state; two objects with identical
-definitions are observationally identical.
+names. This is safe because molfu has no mutable state; two objects with
+identical definitions are observationally identical.
 
-> When mutable state is added, codata SCCs must stop being merged. Identity will
-> then be observable. This is recorded in `docs/99-open-questions.md`.
+> Two codata objects with identical definitions are observationally identical,
+> because molfu has no mutable state. Merging them is therefore sound for the
+> language's whole life, not just v0. No tag is needed to tell codata apart.
 
 A *truncation* collision — two different SCCs mapping to the same 42.5-bit name
 — is an error. namegen reports both definitions, their display names, and their
