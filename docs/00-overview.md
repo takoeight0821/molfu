@@ -10,6 +10,11 @@ order, so the same program always produces the same sequence of results.
 The core is the Verse calculus. On top of it, molfu adds one thing the Verse
 calculus does not have: **codata as a first-class value**.
 
+Code in this document is written as a **draft** (`docs/04-names.md` §4.1): its
+words are not names, and `molfu resolve` prints the program they denote. Drafts
+are readable and programs are not, because every identifier in a program is
+derived.
+
 ## Goals
 
 - **G1. A small core.** Four ideas carry the semantics: `one`, `=`, choice, and
@@ -20,9 +25,10 @@ calculus does not have: **codata as a first-class value**.
   It is not a "syntax-only" object or a callback in disguise. A codata literal
   `{ # kansa = 0 ; # resta = # }` is an expression, so it composes with the
   rest of the core.
-- **G3. Identifiers computed, not chosen.** A binding's machine name is derived
-  from its content. Unrelated edits do not rename anything. Display names are
-  for humans and never leak into the computed name.
+- **G3. Identifiers computed, not chosen.** A name is derived from its content,
+  so unrelated edits do not rename anything, and no text can state a name. The
+  readable text a human edits is a draft; a program is canonical source
+  (`docs/04-names.md` §4.1).
 - **G4. No reserved words.** The syntax is carried entirely by operators. Every
   alphabetic word is an identifier, so the lexer never asks "is this a
   keyword?" and no identifier needs quoting or escaping. The only thing a word's

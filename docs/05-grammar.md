@@ -132,10 +132,11 @@ level is an error: parenthesise the inner bridi.
 - A definition head must be term-shaped. A field-shaped head is not a
   definition; it is a field declaration in an interface. The shape is a grammar
   category, not a readability convention.
-- A `term` in a binding position is a **handle**, not a name: no identifier can
-  be chosen, any well-shaped word is accepted as a placeholder, and `molfu
-  check` reports the name it stands for (`docs/04-names.md` §4.1). The same holds for the `field` in a clause head and
-  for an accessor in a bridi.
+- A `term` in a binding position is a word of a **draft**, not a name: no
+  identifier can be chosen, any well-shaped word is accepted, and `molfu check`
+  reports the name it becomes (`docs/04-names.md` §4.1). A draft is not a
+  program, and the grammar says nothing about what its words mean. The same holds
+  for the `field` in a clause head and for an accessor in a bridi.
 - `:` has two jobs and they never collide. Between a definition head and its
   body it is the definition's annotation (`kad : surema = e`), and inside an
   expression it is an ascription (`0 : nili`). The head is a term, not an

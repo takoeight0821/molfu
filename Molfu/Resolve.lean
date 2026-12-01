@@ -1,11 +1,12 @@
 /-
-`check` and `resolve`: the bridge between handles and names
-(`docs/04-names.md` §4.13).
+`check` and `resolve`: from a draft to a program (`docs/04-names.md` §4.13).
 
-A handle is a placeholder. `resolve` rewrites every handle to the name it
-derives to, so a canonical module is one that `resolve` leaves alone; `check`
-reports the name each handle should have been, and fails when the module is not
-canonical.
+A name is derived, so it cannot be known while the module is being written; the
+text that gets written is therefore a *draft*, whose words are not names. A
+draft is not a program. `resolve` rewrites every word to the name it derives to
+and prints the program — a module is canonical exactly when `resolve` leaves it
+alone — and `check` reports what each word would become and fails when the
+module is not canonical yet.
 
 Bound variables keep the spelling they were written with. They are alpha-renamed
 before hashing, so they are not part of the ABI, and leaving them alone keeps
@@ -19,24 +20,24 @@ namespace Molfu.Resolve
 
 open Molfu (Expr Ty Item Module Word)
 
-/-- What the two commands need: the canonical module, and the handles. -/
+/-- What the two commands need: the program, and the draft's words. -/
 structure Output where
-  /-- The module with names in place of handles. -/
+  /-- The program: the module with names in place of the draft's words. -/
   module : Module
-  /-- Handle to name, for definitions and interfaces. -/
+  /-- Draft word to name, for definitions and interfaces. -/
   names : List (String × String)
-  /-- Handle to label, for fields. -/
+  /-- Draft field word to label. -/
   fields : List (String × String)
-  /-- Every handle already is its name. -/
+  /-- Every word already is its name. -/
   canonical : Bool
   deriving Repr
 
-/-- A word with a fresh spelling. The shapes are disjoint, so a definition and a
+/-- A word rewritten to its derived spelling. The shapes are disjoint, so a definition and a
 field never share a name and rewriting needs no lookup order. -/
 def rename (w : Word) (text : String) (shape : Molfu.Shape) : Word :=
   { w with text := text, shape := shape }
 
-/-- The label a field handle must be written as. -/
+/-- The label a field is written as. -/
 def relabel (label : String → Option String) (w : Word) : Word :=
   match label w.text with
   | some n => rename w n .field
@@ -55,7 +56,7 @@ partial def ty (top label : String → Option String) : Ty → Ty
   | .bottom => .bottom
 
 /-- Rewrite an expression. `locals` are the bound variables in scope, nearest
-first; a bound occurrence is never a top-level handle. -/
+first; a bound occurrence is never a top-level word. -/
 partial def expr (top label : String → Option String) (locals : List String) :
     Expr → Expr
   | .var w =>
@@ -100,7 +101,7 @@ def item (top label : String → Option String) : Item → Item
 def module (top label : String → Option String) (m : Module) : Module :=
   { items := m.items.map (item top label) }
 
-/-- The name of a handle, or `none` when it is not a top-level name. -/
+/-- The name of a word, or `none` when it is not a top-level name. -/
 def lookup (pairs : List (String × String)) (s : String) : Option String :=
   (pairs.find? (fun p => p.1 == s)).map (·.2)
 
@@ -108,11 +109,11 @@ def lookup (pairs : List (String × String)) (s : String) : Option String :=
 def run (src : String) : Except String Output := do
   let m ← Molfu.parse src
   let r ← Names.run m
-  let top := lookup r.byHandle
+  let top := lookup r.byWord
   let label := lookup r.byField
-  let canonical := r.byHandle.all (fun p => p.1 == p.2)
+  let canonical := r.byWord.all (fun p => p.1 == p.2)
     && r.byField.all (fun p => p.1 == p.2)
-  return { module := module top label m, names := r.byHandle,
+  return { module := module top label m, names := r.byWord,
            fields := r.byField, canonical }
 
 /-- The report `molfu check` prints. -/
@@ -129,7 +130,7 @@ def Output.report (o : Output) : String :=
     + (o.fields.filter fun p => p.1 == p.2).length
   String.intercalate "\n"
     (block "names" o.names ++ block "fields" o.fields
-      ++ [s!"{same} of {total} handles are already names"
+      ++ [s!"{same} of {total} draft words are already names"
           ++ (if o.canonical then " (canonical)" else "")])
 
 end Molfu.Resolve

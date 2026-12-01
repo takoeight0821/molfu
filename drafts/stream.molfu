@@ -1,0 +1,15 @@
+-- This is a *draft*: its words are not names, and a draft is not a program. A
+-- name is derived from the program's structure, so no text can state what
+-- anything is called. `molfu resolve` prints the program this draft denotes (in
+-- `examples/`); `molfu check` says what each word would become.
+--
+-- Fields end in a consonant pair and a vowel, terms in a single consonant; that
+-- ending is the whole distinction.
+-- A stream interface. `kansa` is the head, `resta` the tail.
+surema { kansa: nili, resta: surema } .
+
+-- The constant-zero stream. `#` is the object being defined.
+kad : surema = { # kansa = 0 ; # resta = # } .
+
+-- Observe the head of the stream.
+sorkon : nili = kad kansa .

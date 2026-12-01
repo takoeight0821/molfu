@@ -35,8 +35,10 @@ evaluation are next.
    then a **declension** — one consonant makes a term, `C C V` makes a field. So
    the two shapes of `docs/01-words.md` are produced by the ending, not by a
    prefix: `dapagop` is a term, `cuvbo` is a field. The words an author types
-   are **handles**, placeholders that are not names: `molfu check` reports the
-   name each one stands for, and `molfu resolve` prints the canonical module.
+   belong to a **draft**, and a draft is not a program: the words are not names,
+   `molfu check` reports the name each one becomes, and `molfu resolve` prints
+   the program. This repository keeps the two apart — `drafts/` is readable,
+   `examples/` is what it denotes.
 
 ## Reading order
 
@@ -63,7 +65,8 @@ docs/       normative specification
 Molfu/      the Lean library
 Main.lean   the `molfu` command line front end
 tests/      the checks run by `lake test`
-examples/   sample programs (`stream`, `nats`, `types`)
+drafts/     the readable drafts (`stream`, `nats`, `types`), comments and all
+examples/   the programs those drafts denote: canonical, so every word is a name
 ```
 
 Four milestones are built. **M1** is words, lexing, parsing, and printing.
@@ -78,7 +81,7 @@ duplicate clauses — and deliberately stops there: v0 annotations are kept but
 not checked (`docs/00-overview.md` N4, `docs/03-codata.md` §3.7). **M3.5** is
 the name layer's other half: field labels are derived from their types, an
 observed field has to be declared, and `molfu check` / `molfu resolve` are the
-bridge from handles to names.
+bridge from a draft to a program.
 
 ## Building
 
@@ -86,18 +89,19 @@ Lean 4, pinned by `lean-toolchain`, with no library dependencies.
 
 ```
 lake build      # library and the `molfu` executable
-lake test       # 172 checks: words, lexing, parsing, round trips,
+lake test       # 178 checks: words, lexing, parsing, round trips,
                 # namegen (morphology, fields), elaboration, check/resolve
 
-lake exe molfu tokens examples/stream.molfu
-lake exe molfu ast examples/stream.molfu
-lake exe molfu pretty examples/stream.molfu
-lake exe molfu pretty examples/nats.molfu
-lake exe molfu core examples/nats.molfu        # the elaborated core module
-lake exe molfu pretty examples/types.molfu     # annotations and arrow types
-lake exe molfu names examples/nats.molfu       # the name manifest
-lake exe molfu check examples/stream.molfu     # every handle, and its name
-lake exe molfu resolve examples/stream.molfu   # the canonical module
+lake exe molfu tokens drafts/stream.molfu
+lake exe molfu ast drafts/stream.molfu
+lake exe molfu pretty drafts/stream.molfu
+lake exe molfu pretty drafts/nats.molfu
+lake exe molfu core drafts/nats.molfu          # the elaborated core module
+lake exe molfu pretty drafts/types.molfu       # annotations and arrow types
+lake exe molfu names drafts/nats.molfu         # the name manifest
+lake exe molfu check drafts/stream.molfu       # every word, and its name
+lake exe molfu resolve drafts/stream.molfu     # the program that draft denotes
+lake exe molfu check examples/stream.molfu     # canonical: exits 0
 lake exe molfu diff a.molfu b.molfu            # which machine names moved
 ```
 
@@ -113,7 +117,7 @@ lake exe molfu diff a.molfu b.molfu            # which machine names moved
 | `Molfu/Sha256.lean` | hand-written SHA-256 |
 | `Molfu/Core.lean` | the core calculus: the elaborated program |
 | `Molfu/Elab.lean` | surface syntax → core, with the checks of §3.7 |
-| `Molfu/Resolve.lean` | `check` and `resolve`: handles → names |
+| `Molfu/Resolve.lean` | `check` and `resolve`: a draft → a program |
 | `tests/TestRunner.lean` | the checks |
 | `tests/NamesTest.lean` | the namegen stability properties |
 | `tests/ElabTest.lean` | elaboration: shapes, checks, core round trips |

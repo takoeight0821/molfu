@@ -80,13 +80,13 @@ recursive codata is stated as an assumption. The remaining obligation is a
 small-step proof or a cost model, which is M4 work, not a design question. See
 `docs/03-codata.md` §3.8.
 
-## Q6. Display names as the source handle
+## Q6. Display names in the source
 
 **Superseded by Q13.** This resolution kept a human-chosen *display name* in the
-source, erased from the ABI. Q13 removes the concept: the word a programmer
-writes is a **handle** that the checker replaces, not a name that survives in
-metadata. The reason Q6 rejected anonymous definitions still stands — a
-reference needs a spelling — but the spelling is now a placeholder rather than a
+source, erased from the ABI. Q13 removes the concept: a name is derived and the
+text cannot state it, so the text a programmer writes first is a **draft**, which
+is not a program at all. The reason Q6 rejected anonymous definitions still
+stands — a reference needs a spelling — but the spelling is a draft word, not a
 name. See `docs/04-names.md` §4.1.
 
 ## Q7. Name length
@@ -223,20 +223,19 @@ sounds harmless and is not: it is a name that the compiler does not check, so
 the source can say one thing and the ABI another, and no tool notices. Removing
 the layer removes the failure mode.
 
-What replaces it is a single kind of word in a binding position, a **handle**.
-A handle is a placeholder with no meaning at all; it has to be a word of the
-right shape and be used consistently, and that is the whole of its contract. It
-is not a name: the identifier is derived, and the text cannot state it
-(`docs/04-names.md` §4.1).
-The workflow is:
+What replaces it is a **draft**: a text whose words are not names. It is not a
+language entity — the grammar defines no second kind of identifier and no rule
+gives a draft word a meaning — it is what the resolver accepts, and it is
+meaningful only because it is incomplete. There is no contract on a draft word
+beyond its shape (`docs/04-names.md` §4.1). The workflow is:
 
-1. write the program using any handles you like,
-2. `molfu check` — for each handle, the name it should have been,
-3. `molfu resolve` — the same program with the names in place.
+1. write a draft, using any words you like,
+2. `molfu check` — for each word, the name it becomes,
+3. `molfu resolve` — the program, with the names in place.
 
-A module is canonical when `resolve` is the identity on it. Nothing else in the
+A text is a program when `resolve` is the identity on it. Nothing else in the
 language depends on the spelling: elaboration and evaluation consume the
-structure, and the name hash erases handles before it starts (§4.4).
+structure, and the name hash erases the draft's words before it starts (§4.4).
 
 The same question for **fields** has the same answer, and it needs one extra
 rule. A field has no body, so its content is its type and its position in its
@@ -247,13 +246,14 @@ which is only well defined if no two fields of one interface share a type:
 
 With that rule a field's name is derived like any other
 (`docs/04-names.md` §4.10), and an observation is a *check* rather than a
-lookup: the handle in field position must resolve to the derived name. So the
-handles in `# kansa = 0` and in `kad kansa` are checked exactly the same way as
-binding handles. Which type of identity a field has is Q15.
+lookup: the word in field position must become the derived name. So the words in
+`# kansa = 0` and in `kad kansa` are treated exactly the same way as binding
+words. Which type of identity a field has is Q15.
 
-The cost is real and is accepted: the canonical source is unreadable, because
-every identifier is a derived word. The source a human edits is the handle
-source, which is readable, and it is not the ABI. `resolve` is the bridge.
+The cost is real and is accepted: the program is unreadable, because every
+identifier is a derived word. What a human edits is the draft, which is
+readable, and which is not the ABI. `resolve` is the bridge, and the repository
+keeps both sides: `drafts/` and `examples/`.
 
 ## Q14. Morphological name derivation
 
@@ -327,7 +327,7 @@ the name.
 Three rules make this well defined, and all are checked
 (`docs/04-names.md` §4.10):
 
-- **F1** a field handle has one type in the module;
+- **F1** a field word has one type in the module;
 - **F2** an interface may not declare two fields of the same type;
 - **F3** a field type may name only an interface, so an interface never depends
   on a definition — which is what lets interfaces be named before anything

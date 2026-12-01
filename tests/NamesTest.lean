@@ -12,12 +12,12 @@ namespace Molfu.Tests
 
 open Molfu
 
-/-- Handle to name, sorted by handle. -/
+/-- Draft word to name, sorted by word. -/
 def nameMap (src : String) : Except String (List (String × String)) :=
   match Names.runSource src with
   | .error e => .error e
   | .ok r =>
-      let pairs := r.byHandle
+      let pairs := r.byWord
       let rec ins (p : String × String) : List (String × String) → List (String × String)
         | [] => [p]
         | q :: qs =>
@@ -27,22 +27,22 @@ def nameMap (src : String) : Except String (List (String × String)) :=
         | p :: ps => ins p (sort ps)
       .ok (sort pairs)
 
-/-- The generated names of a module, ignoring handles. -/
+/-- The generated names of a module, ignoring the draft's words. -/
 def nameSet (src : String) : Except String (List String) :=
   match nameMap src with
   | .error e => .error e
   | .ok pairs => .ok (Names.sortStrs (pairs.map (·.2)))
 
-/-- Renaming every handle consistently must not move any machine name. -/
+/-- Renaming every word consistently must not move any machine name. -/
 def sameNames (a b : String) : Bool :=
   match nameSet a, nameSet b with
   | .ok x, .ok y => x == y
   | _, _ => false
 
-def nameOf (src handle : String) : Option String :=
+def nameOf (src word : String) : Option String :=
   match nameMap src with
   | .error _ => none
-  | .ok pairs => (pairs.find? (fun p => p.1 == handle)).map (·.2)
+  | .ok pairs => (pairs.find? (fun p => p.1 == word)).map (·.2)
 
 /-- The default name is root + affix + `digestLen` syllables + a term ending. -/
 def nameLenOk (src : String) : Bool :=
@@ -178,14 +178,14 @@ def namesTests : List (String × Bool) :=
     ("names: kinds",
       differs "kad = 0 ." (ifaceSrc ++ "kad = { # kansa = 0 } .") "kad" "kad"),
     -- what is erased
-    ("names: parameter handles", sameNames "kad ba = ba ." "kad be = be ."),
+    ("names: renaming a parameter moves nothing", sameNames "kad ba = ba ." "kad be = be ."),
     ("names: clause order",
       sameNames (ifaceSrc ++ "kad = { # kansa = 0 ; # kansa = 1 } .")
                 (ifaceSrc ++ "kad = { # kansa = 1 ; # kansa = 0 } .")),
     ("names: interface field order",
       sameNames "surema { kansa: nili, resta: surema } ."
                 "surema { resta: surema, kansa: nili } ."),
-    ("names: bound variable handles",
+    ("names: renaming a bound variable moves nothing",
       sameNames "kad = \\ba -> ba ." "kad = \\be -> be ."),
     -- recursion
     ("names: mutual recursion is one group",

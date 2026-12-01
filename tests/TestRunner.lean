@@ -53,6 +53,28 @@ def roundTrips (src : String) : Bool :=
       | .error _ => false
       | .ok m2 => reprStr m1 == reprStr m2
 
+/-- The programs in `examples/` are the fixed points of the drafts in `drafts/`:
+`resolve` maps one to the other, and the program is already canonical. This is
+the claim of `docs/04-names.md` §4.1 held by the repository rather than by the
+prose. -/
+def exampleTests : IO (List (String × Bool)) := do
+  let mut out : List (String × Bool) := []
+  for n in ["nats", "stream", "types"] do
+    let draft ← IO.FS.readFile s!"drafts/{n}.molfu"
+    let program ← IO.FS.readFile s!"examples/{n}.molfu"
+    out := out ++ [(s!"examples: {n} is the program its draft denotes",
+      match parse draft, parse program with
+      | .ok _, .ok m =>
+          match Resolve.run draft with
+          | .ok o => reprStr o.module == reprStr m
+          | .error _ => false
+      | _, _ => false)]
+    out := out ++ [(s!"examples: {n} is canonical",
+      match Resolve.run program with
+      | .ok o => o.canonical
+      | .error _ => false)]
+  pure out
+
 def tests : List (String × Bool) :=
   [ -- word shapes: field
     ("field molfu", shapeIs .field "molfu"),
@@ -143,7 +165,7 @@ def tests : List (String × Bool) :=
 def main : IO UInt32 := do
   let mut total := 0
   let mut bad := 0
-  for (name, ok) in tests do
+  for (name, ok) in tests ++ (← exampleTests) do
     total := total + 1
     if ok then
       pure ()

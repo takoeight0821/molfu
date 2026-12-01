@@ -1,12 +1,12 @@
 /-
 namegen: the mechanical identifiers of `docs/04-names.md`.
 
-The pipeline is: collect the top-level declarations, resolve handles into a
-reference graph, condense that graph into strongly connected components, and
-hash each component in dependency order. A component's serialization mentions
-only its own members (as local indices) and the names of the components it
-references, so a name depends on a declaration's content and its transitive
-callees — never on comments, handles, positions, or declaration order.
+The pipeline is: collect the top-level declarations, build the reference graph,
+condense that graph into strongly connected components, and hash each component
+in dependency order. A component's serialization mentions only its own members
+(as local indices) and the names of the components it references, so a name
+depends on a declaration's content and its transitive callees — never on
+comments, the words of a draft, positions, or declaration order.
 
 The word itself is morphological (`docs/04-names.md` §4.8): a root for the kind
 and the recursion, an affix for the arity and the branching, one digest
@@ -89,9 +89,10 @@ def Kind.label : Kind → String
   | .function => "function"
   | .iface => "interface"
 
-/-- A top-level declaration. The handle is never hashed. -/
+/-- A top-level declaration. Its `word` is what the draft spelled; it is never
+hashed, so renaming it moves nothing. -/
 structure Decl where
-  handle : String
+  word : String
   params : List String
   ty : Option Ty
   tag : Option String
@@ -101,7 +102,7 @@ structure Decl where
   deriving Repr
 
 def Decl.empty : Decl where
-  handle := ""
+  word := ""
   params := []
   ty := none
   tag := none
@@ -123,15 +124,15 @@ def collect (m : Module) : Except String (List Decl) := do
   for item in m.items do
     match item with
     | .defn head params ty tag body =>
-        out := out ++ [{ handle := head.text, params := params.map (·.text), ty,
+        out := out ++ [{ word := head.text, params := params.map (·.text), ty,
                          tag, body, fields := [], kind := bodyKind body }]
     | .iface name fields =>
-        out := out ++ [{ handle := name.text, params := [], ty := none,
+        out := out ++ [{ word := name.text, params := [], ty := none,
                          tag := none, body := .fail, fields, kind := .iface }]
     | .program _ => pure ()
-  let names := out.map (·.handle)
+  let names := out.map (·.word)
   if names.eraseDups.length != names.length then
-    throw "two declarations share a handle"
+    throw "two declarations share a word"
   return out
 
 /-! ## The reference graph -/
@@ -187,12 +188,12 @@ when it is a member at position `k`, and `globalRef s = some n` when it is a
 name this module defines in another component, with machine name `n`. A
 component's own name may occur inside the component itself, as in
 `surema { kansa: nili, resta: surema }`; that occurrence is written `S`, never
-the handle. -/
+the word. -/
 structure Scope where
   selfRef : String → Bool
   localRef : String → Option Nat
   globalRef : String → Option String
-  /-- A field handle and the derived label it must be written as. -/
+  /-- A field word and the derived label it must be written as. -/
   fieldRef : String → Option String
 
 partial def serTy (sc : Scope) : Ty → String
@@ -208,7 +209,7 @@ partial def serTy (sc : Scope) : Ty → String
             | some n => "T" ++ serStr n
             | none => "T?" ++ serStr w.text
   -- A record type is its field types: a label is a function of its type
-  -- (§4.10), so writing the handles here would put them in the hash.
+  -- (§4.10), so writing the words here would put them in the hash.
   | .record fs => "(r" ++ joinWith "" (sortStrs (fs.map fun f => serTy sc f.2)) ++ ")"
   | .tuple ts => "(p" ++ joinWith "" (ts.map (serTy sc)) ++ ")"
   | .arrow d c => "(-> " ++ serTy sc d ++ serTy sc c ++ ")"
@@ -258,7 +259,7 @@ def serDecl (sc : Scope) (d : Decl) : String :=
   match d.kind with
   | .iface =>
       -- Field labels are functions of the field types, so the types alone
-      -- determine the interface. Writing the handles would put them in the hash.
+      -- determine the interface. Writing the words would put them in the hash.
       "(M I0" ++ joinWith "" (sortStrs (d.fields.map fun f => serTy sc f.2)) ++ ")"
   | k =>
       "(M " ++ k.tag ++ serOpt (fun t => serTy sc t) d.ty
@@ -460,21 +461,22 @@ partial def branchesOf (e : Expr) : Nat :=
 /-! ## Fields
 
 A field has no body, so its content is its type: a label is
-`H(type with every name resolved to a machine name)`. That makes a field handle
-a *check*, not a definition — the same label is shared by every interface that
+`H(type with every name resolved to a machine name)`. That makes a field a
+*check*, not a definition — the same label is shared by every interface that
 declares a field of that type, and adding an interface never renames a field
 elsewhere (`docs/04-names.md` §4.10). -/
 
-/-- One declared field: its handle, the interface that declares it, and its type. -/
+/-- One declared field: the word the draft spelled, the interface that declares
+it, and its type. -/
 structure FieldDecl where
-  handle : String
+  word : String
   iface : Nat
   ty : Ty
   deriving Repr
 
 /-- Every interface field in the module, with the two rules that make a label a
-function of its type: one handle has one type, and one interface has no two
-fields of the same type. -/
+function of its type: one word has one type, and one interface has no two fields
+of the same type. -/
 def collectFields (decls : List Decl) : Except String (List FieldDecl) := do
   let mut out : List FieldDecl := []
   for i in [0:decls.length] do
@@ -482,20 +484,20 @@ def collectFields (decls : List Decl) : Except String (List FieldDecl) := do
     if d.kind == .iface then do
       let keys := d.fields.map fun f => reprStr f.2
       if keys.eraseDups.length != keys.length then
-        throw s!"interface {d.handle}: two fields of the same type"
+        throw s!"interface {d.word}: two fields of the same type"
       for f in d.fields do
-        match out.find? (fun e => e.handle == f.1.text) with
+        match out.find? (fun e => e.word == f.1.text) with
         | some prev =>
             if reprStr prev.ty != reprStr f.2 then
               throw s!"field {f.1.text}: declared with two different types"
-        | none => out := out ++ [{ handle := f.1.text, iface := i, ty := f.2 }]
+        | none => out := out ++ [{ word := f.1.text, iface := i, ty := f.2 }]
   return out
 
 /-- A field type may only name interfaces: a type names a type, so an interface
 never depends on a definition (`docs/04-names.md` §4.10). -/
 partial def checkFieldTypes (decls : List Decl) : Ty → Except String Unit
   | .name w =>
-      match decls.find? (fun d => d.handle == w.text) with
+      match decls.find? (fun d => d.word == w.text) with
       | some d =>
           if d.kind != .iface then
             throw s!"field type {w.text}: a field type must be an interface"
@@ -529,8 +531,9 @@ partial def checkObserved (known : List String) : Expr → Except String Unit
 structure Group where
   /-- Machine name. -/
   name : String
-  /-- The handles that resolved here, metadata only. -/
-  handles : List String
+  /-- The draft words that resolved here. A draft is not a program, so this is
+  a diagnostic, never part of the name. -/
+  words : List String
   kind : Kind
   ty : Option String
   serial : String
@@ -543,15 +546,15 @@ namespace Group
 
 /-- A placeholder group, used only where a total lookup is needed. -/
 def empty : Group :=
-  { name := "", handles := [], kind := .function, ty := none, serial := "",
+  { name := "", words := [], kind := .function, ty := none, serial := "",
     digest := "", feat := Feat.empty }
 
 end Group
 
 structure Result where
-  /-- Handle to name. -/
-  byHandle : List (String × String)
-  /-- Field handle to derived label. -/
+  /-- Draft word to name. -/
+  byWord : List (String × String)
+  /-- Field word to derived label. -/
   byField : List (String × String)
   groups : List Group
   /-- `molfu.names.json`, in `docs/04-names.md` §4.12. -/
@@ -565,10 +568,10 @@ structure Ctx where
   feats : List Feat
   /-- Every declared field, for label lookup. -/
   fields : List FieldDecl
-  /-- Field handle to derived label, once the interfaces are named. -/
+  /-- Field word to derived label, once the interfaces are named. -/
   labels : List (String × String)
 
-/-- The label a field handle must be written as: the derived one, or the word
+/-- The label a field word must be written as: the derived one, or the word
 itself for a prelude accessor. -/
 def Ctx.fieldLabel (ctx : Ctx) (s : String) : Option String :=
   match ctx.labels.find? (fun p => p.1 == s) with
@@ -576,9 +579,9 @@ def Ctx.fieldLabel (ctx : Ctx) (s : String) : Option String :=
   | none => if preludeFields.contains s then some s else none
 
 
-/-- The index of a declaration, by handle. -/
+/-- The index of a declaration, by the word its draft spelled. -/
 def Ctx.declOf (ctx : Ctx) (s : String) : Option Nat :=
-  (List.range ctx.decls.length).find? fun i => (ctx.decls.getD i Decl.empty).handle == s
+  (List.range ctx.decls.length).find? fun i => (ctx.decls.getD i Decl.empty).word == s
 
 /-- The component containing a declaration. -/
 def Ctx.groupOf (ctx : Ctx) (i : Nat) : Option Nat :=
@@ -617,9 +620,9 @@ def serialOf (ctx : Ctx) (named : List (Nat × String)) (k : Nat) (g : List Nat)
       throw "namegen: a component was named before its dependency"
   let scOf (ord : List Nat) : Scope := {
     selfRef := fun s => g.any fun i =>
-      (ctx.decls.getD i Decl.empty).handle == s
+      (ctx.decls.getD i Decl.empty).word == s
     localRef := fun s => ord.findIdx? fun i =>
-      (ctx.decls.getD i Decl.empty).handle == s
+      (ctx.decls.getD i Decl.empty).word == s
     fieldRef := ctx.fieldLabel
     globalRef := fun s =>
       match ctx.declOf s with
@@ -705,7 +708,7 @@ order the source declared them, so growth on collision is content-determined
 (`docs/04-names.md` §4.9). -/
 def labelMap (ctx : Ctx) (named : List (Nat × String)) : List (String × String) :=
   let entries : List (String × String) :=
-    ctx.fields.map fun f => (ctx.fieldSerial named f.ty, f.handle)
+    ctx.fields.map fun f => (ctx.fieldSerial named f.ty, f.word)
   -- Sort by serialization; equal serializations are the same field type.
   let sorted := sortStrs (entries.map (·.1))
   let serials := sorted.eraseDups
@@ -731,18 +734,18 @@ def labelMap (ctx : Ctx) (named : List (Nat × String)) : List (String × String
 def run (m : Module) : Except String Result := do
   let decls ← collect m
   let n := decls.length
-  let names := decls.map (·.handle)
+  let names := decls.map (·.word)
   let fields ← collectFields decls
   for f in fields do
     checkFieldTypes decls f.ty
-  let known := fields.map (·.handle) ++ preludeFields
+  let known := fields.map (·.word) ++ preludeFields
   for d in decls do
     checkObserved known d.body
-  -- A field handle in field position is a dependency on the interface that
+  -- A field word in field position is a dependency on the interface that
   -- declares it: the label is part of the observer's hash, and the label needs
   -- that interface's machine name.
   let fieldIface (s : String) : Option Nat :=
-    (fields.find? (fun f => f.handle == s)).map (·.iface)
+    (fields.find? (fun f => f.word == s)).map (·.iface)
   let refsOf (d : Decl) : List String :=
     (if d.kind == .iface then [] else refsExpr d.params.reverse d.body)
       ++ (match d.ty with | some t => refsTy t | none => [])
@@ -783,47 +786,44 @@ def run (m : Module) : Except String Result := do
     let serial ← serialOf ctx named k g
     let ft := feats.getD k Feat.empty
     let calls := ctx.depsOf k g
-    let handles := sortStrs (g.map fun i => (decls.getD i Decl.empty).handle)
+    let words := sortStrs (g.map fun i => (decls.getD i Decl.empty).word)
     let kind := (decls.getD (g.headD 0) Decl.empty).kind
     let ty := (decls.getD (g.headD 0) Decl.empty).ty.map Ty.render
     let entry : Group :=
-      { name := name, handles := handles, kind := kind, ty := ty, serial := serial,
+      { name := name, words := words, kind := kind, ty := ty, serial := serial,
         digest := Sha256.toHex (Sha256.digest serial.toUTF8),
         feat := { ft with calls := calls.length } }
     groupsOut := groupsOut ++ [entry]
   -- Components with the same serialization are the same definition: one name,
-  -- one entry, every handle (docs/04-names.md §4.9).
+  -- one entry, holding every word that resolved to it (docs/04-names.md §4.9).
   let merge (acc : List Group) (g : Group) : List Group :=
     match acc.findIdx? (fun e => e.serial == g.serial) with
-    | some i => acc.set i { (acc.getD i g) with handles := sortStrs ((acc.getD i g).handles ++ g.handles) }
+    | some i => acc.set i { (acc.getD i g) with words := sortStrs ((acc.getD i g).words ++ g.words) }
     | none => acc ++ [g]
   let merged := groupsOut.foldl merge []
   -- Truncation collisions are errors (docs/04-names.md §4.9).
   for (g, other) in merged.zip merged do
     if g.name == other.name && g.serial != other.serial then
-      throw s!"namegen: truncation collision at {g.name} between {g.handles} and {other.handles}"
+      throw s!"namegen: truncation collision at {g.name} between {g.words} and {other.words}"
   let entries := sortStrs (merged.map fun g =>
     jsonStr g.name ++ ": {\"kind\": " ++ jsonStr (Kind.label g.kind)
       ++ ", \"type\": " ++ jsonStr (g.ty.getD "⊥")
-      ++ ", \"handles\": [" ++ joinWith ", " (g.handles.map jsonStr) ++ "]"
       ++ ", \"recursive\": " ++ (if g.feat.recursive then "true" else "false")
       ++ ", \"arity\": " ++ toString g.feat.arity
       ++ ", \"branches\": " ++ toString g.feat.branches
       ++ ", \"calls\": " ++ toString g.feat.calls
       ++ ", \"source\": []"
-
       ++ ", \"digest\": " ++ jsonStr g.digest ++ "}")
   let fieldEntries := sortStrs (labels.map fun (h, nm) =>
-    let ty := match (fields.find? (fun f => f.handle == h)).map (·.ty) with
+    let ty := match (fields.find? (fun f => f.word == h)).map (·.ty) with
       | some t => Ty.render t
       | none => "⊥"
-    jsonStr nm ++ ": {\"type\": " ++ jsonStr ty
-      ++ ", \"handles\": [" ++ jsonStr h ++ "]}")
+    jsonStr nm ++ ": {\"type\": " ++ jsonStr ty ++ "}")
   let manifest := "{\n  \"namegen\": " ++ toString version
     ++ ",\n  \"names\": {\n    " ++ joinWith ",\n    " entries ++ "\n  },"
     ++ "\n  \"fields\": {\n    " ++ joinWith ",\n    " fieldEntries ++ "\n  }\n}"
-  let byHandle := merged.flatMap fun g => g.handles.map (fun d => (d, g.name))
-  return { byHandle, byField := labels, groups := merged, manifest }
+  let byWord := merged.flatMap fun g => g.words.map (fun d => (d, g.name))
+  return { byWord, byField := labels, groups := merged, manifest }
 
 /-- Run namegen on source text. -/
 def runSource (src : String) : Except String Result := do

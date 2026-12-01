@@ -1,0 +1,34 @@
+-- This is a *draft*: its words are not names, and a draft is not a program. A
+-- name is derived from the program's structure, so no text can state what
+-- anything is called. `molfu resolve` prints the program this draft denotes (in
+-- `examples/`); `molfu check` says what each word would become.
+--
+-- Fields end in a consonant pair and a vowel, terms in a single consonant; that
+-- ending is the whole distinction.
+-- Streams as codata: an interface is a field set, and a stream is a head and
+-- a tail. Types are optional annotations; nothing here is checked, and the
+-- annotation still takes part in the definition's machine name.
+surema { kansa: nili, resta: surema } .
+
+-- The constant-zero stream. `#` is the object under definition, so `resta`
+-- refers to the stream itself. Nothing is built until a field is observed.
+nat : surema = { # kansa = 0 ; # resta = # } .
+
+-- A callable object: one field, whose value is a function. Every field has to be
+-- declared by some interface, because a field name is derived from its type and
+-- there is nowhere else for it to come from.
+sorpan { panva: nili -> surema } .
+
+-- A stream generator. There is no general application: `panva` is a field
+-- whose value is a lambda, and `natsun panva 0` projects `panva` from `natsun`
+-- and applies it to `0`. The recursive call is the same bridi, written inside
+-- the literal, where `natsun` is already in scope.
+natsun = { # panva = \ban ->
+    { # kansa = ban ; # resta = natsun panva (ban sumta 1) } } .
+
+-- Codata inside data: a tuple of two streams. The tuple is unified
+-- structurally, and its elements are only ever observed, never compared.
+paron = { # panva = \ban -> (natsun panva ban, natsun panva ban) } .
+
+-- Index the tuple with `vorta`, then observe that element's head.
+!{ ((paron panva 0) vorta 0) kansa }

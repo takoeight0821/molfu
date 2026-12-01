@@ -6,8 +6,8 @@ A small command line front end.
   molfu pretty <file>            print the module back as source
   molfu core <file>              print the elaborated core module
   molfu names <file>             print `molfu.names.json` for the module
-  molfu check <file>             print the name every handle should be, and fail
-                                 when the module is not canonical
+  molfu check <file>             print the name every word of the draft derives
+                                 to, and fail when the module is not canonical
   molfu resolve <file>           print the canonical module
   molfu diff <before> <after>    report how machine names move between two
                                  versions of a module
@@ -32,24 +32,24 @@ def fail (path msg : String) : IO UInt32 := do
   IO.eprintln s!"{path}: {msg}"
   pure 1
 
-/-- Handle to name, sorted by handle. -/
+/-- Draft word to name, sorted by word. -/
 def reportNames (path src : String) : IO UInt32 :=
   match Names.runSource src with
   | .error msg => fail path msg
   | .ok r => do
-      for (d, n) in r.byHandle do
+      for (d, n) in r.byWord do
         IO.println s!"{d}\t{n}"
       pure 0
 
-/-- Compare two versions of a module by name. Handles are placeholders, so they
-are printed as an annotation, never matched (`docs/04-names.md` §4.13). -/
+/-- Compare two versions of a module by name. A draft's words are not names, so
+they are printed as an annotation, never matched (`docs/04-names.md` §4.13). -/
 def reportDiff (before after : String) (srcBefore srcAfter : String) : IO UInt32 :=
   match Names.runSource srcBefore, Names.runSource srcAfter with
   | .error msg, _ => fail before msg
   | _, .error msg => fail after msg
   | .ok b, .ok a => do
-      let handlesOf (r : Names.Result) (n : String) : String :=
-        let hs := (r.groups.filter (fun g => g.name == n)).flatMap (·.handles)
+      let wordsOf (r : Names.Result) (n : String) : String :=
+        let hs := (r.groups.filter (fun g => g.name == n)).flatMap (·.words)
         if hs.isEmpty then "" else "  (" ++ String.intercalate ", " hs ++ ")"
       let namesOf (r : Names.Result) : List String :=
         Names.sortStrs ((r.groups.map (·.name)).eraseDups)
@@ -59,13 +59,13 @@ def reportDiff (before after : String) (srcBefore srcAfter : String) : IO UInt32
       let mut changed := 0
       for n in all do
         match nb.contains n, na.contains n with
-        | true, true => IO.println s!"  {n}{handlesOf b n}"
+        | true, true => IO.println s!"  {n}{wordsOf b n}"
         | true, false => do
             changed := changed + 1
-            IO.println s!"- {n}{handlesOf b n}"
+            IO.println s!"- {n}{wordsOf b n}"
         | false, true => do
             changed := changed + 1
-            IO.println s!"+ {n}{handlesOf a n}"
+            IO.println s!"+ {n}{wordsOf a n}"
         | false, false => pure ()
       IO.println s!"{changed} changed of {all.length}"
       pure (if changed == 0 then 0 else 1)
@@ -107,7 +107,7 @@ def main (args : List String) : IO UInt32 := do
       | "check" =>
           -- The full check: elaboration (names resolve, `#` is scoped, clauses
           -- are well formed) and then the name layer (fields are declared,
-          -- labels derive, every handle is already its name).
+          -- labels derive, every word is already its name).
           match Elab.runSource src with
           | .error msg => fail path msg
           | .ok _ =>

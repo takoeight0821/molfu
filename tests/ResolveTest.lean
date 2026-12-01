@@ -2,8 +2,8 @@
 M3.5 checks: field names, `check`, and `resolve` (`docs/04-names.md` §4.10 and
 §4.13).
 
-The point of these checks is the workflow: write handles, ask the checker what
-they should be, and get a module that `check` calls canonical.
+The point of these checks is the workflow: write a draft, ask the checker what
+its words become, and get a text that `check` calls canonical — a program.
 -/
 
 import Molfu
@@ -12,7 +12,7 @@ namespace Molfu.Tests
 
 open Molfu
 
-/-- A module with every handle replaced by its name, as source. -/
+/-- A module with every word replaced by its name, as source. -/
 def resolved (src : String) : Option String :=
   match Resolve.run src with
   | .ok o => some (Module.render o.module)
@@ -24,18 +24,18 @@ def canonicalOf (src : String) : Option Bool :=
   | .ok o => some o.canonical
   | .error _ => none
 
-/-- A source text is canonical when every handle already is its name. -/
+/-- A source text is canonical when every word already is its name. -/
 def isCanonical (src : String) : Bool :=
   canonicalOf src == some true
 
-/-- Field handle to label. -/
+/-- Field word to label. -/
 def labelsOf (src : String) : List (String × String) :=
   match Names.runSource src with
   | .ok r => r.byField
   | .error _ => []
 
-def labelOf (src handle : String) : Option String :=
-  (labelsOf src).find? (fun p => p.1 == handle) |>.map (·.2)
+def labelOf (src word : String) : Option String :=
+  (labelsOf src).find? (fun p => p.1 == word) |>.map (·.2)
 
 def sameLabel (a b : String) (ha hb : String) : Bool :=
   match labelOf a ha, labelOf b hb with
@@ -54,8 +54,8 @@ def fails (src : String) : Bool :=
 
 /-- A field name is a digest syllable and the field ending `C1 C2 V`: five
 letters, field-shaped by the ending, with no marker at the front. -/
-def fieldShapeOk (src handle : String) : Bool :=
-  match labelOf src handle with
+def fieldShapeOk (src word : String) : Bool :=
+  match labelOf src word with
   | none => false
   | some n =>
       n.length == 5
@@ -72,8 +72,8 @@ def resolveSrc : String :=
    natsun = { # panva = \\ban -> { # kansa = ban ; # resta = natsun panva (ban sumta 1) } } .
    !{ (natsun panva 0) kansa }"
 
-/-- The same module with every handle renamed: field labels and definition
-names must not move. -/
+/-- The same module with every word of the draft renamed: field labels and
+definition names must not move. -/
 def resolveRenamed : String :=
   "suraxa { kansa: nili, resta: suraxa } .
    sonrak { panva: nili -> suraxa } .
@@ -91,15 +91,15 @@ def resolveTests : List (String × Bool) :=
       match resolved resolveSrc with
       | some out => resolved out == some out
       | none => false),
-    ("resolve: check fails on handles",
+    ("resolve: a draft is not canonical",
       canonicalOf resolveSrc == some false),
-    ("resolve: the source itself is not canonical", !isCanonical resolveSrc),
-    ("resolve: every handle gets a name",
+    ("resolve: the draft itself is not canonical", !isCanonical resolveSrc),
+    ("resolve: every draft word gets a name",
       match Resolve.run resolveSrc with
       | .ok o => o.names.length == 4 && o.fields.length == 3
       | .error _ => false),
-    -- field names are derived from the type, so a handle rename moves nothing
-    ("resolve: renaming handles moves no field label",
+    -- field names are derived from the type, so a word rename moves nothing
+    ("resolve: renaming words moves no field label",
       labelsOf resolveSrc == labelsOf resolveRenamed),
     -- field labels
     ("field: shape", fieldShapeOk resolveSrc "kansa"),
@@ -112,7 +112,7 @@ def resolveTests : List (String × Bool) :=
                 "ba { kansa: nili, resta: ba } ." "kansa" "kansa"),
     -- the rules that make a label a function of its type
     ("field: one interface may not repeat a type", fails "ba { kansa: nili, resta: nili } ."),
-    ("field: one handle has one type",
+    ("field: one word has one type",
       fails "ba { kansa: nili } . bu { kansa: banu } ."),
     ("field: a type must be an interface",
       fails "ba = 0 . bu { kansa: ba } ."),
@@ -123,7 +123,7 @@ def resolveTests : List (String × Bool) :=
     ("field: a prelude accessor needs no declaration",
       !fails "kad = 0 sumta 1 ."),
     -- bound variables are not part of the ABI
-    ("resolve: a parameter keeps its handle",
+    ("resolve: a parameter keeps its word",
       match resolved "kad = \\ban -> ban ." with
       | some out => out.contains "ban"
       | none => false) ]

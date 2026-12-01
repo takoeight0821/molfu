@@ -117,16 +117,16 @@ from a longer word. The rule exists only to keep word boundaries unambiguous:
 `ban` and `kot` are two words, `bankot` is one word. No reserved-word list is
 needed at any point.
 
-## Handles and names
+## Drafts and programs
 
 An identifier is never chosen: every name is derived from the program's
 structure (`docs/04-names.md` §4.1). The words an author writes in binding and
-field positions are **handles** — placeholders that stand in for a name that
-does not exist yet. A handle is not a name, and spelling one is not naming
-anything: it is erased before hashing, so two sources that differ only in their
-handles are the same program. `molfu check` reports the name each handle stands
-for, and `molfu resolve` prints the canonical module, in which every word is a
-name.
+field positions before the names exist belong to a **draft**, and a draft is not
+a program. Its words are not names and spelling one is not naming anything: they
+are erased before hashing, so two drafts that differ only in their words denote
+the same program. `molfu check` reports the name each word becomes, and `molfu
+resolve` prints the program, in which every word is a name. The repository keeps
+the two apart: `drafts/` for reading, `examples/` for programs.
 
 ## Bit budget
 

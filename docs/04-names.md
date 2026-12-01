@@ -12,52 +12,56 @@ The invariant is:
 > what anything is called.
 
 That leaves one question: the text has to spell a definition somehow *before*
-the name can be computed, because the name depends on the whole module. The
-answer is a **handle** — and a handle is not a name.
+the name can be computed, because the name depends on the whole module. The text
+that gets written first is therefore a **draft**, and a draft is not a program.
 
-| | written by | shape | role |
-|---|---|---|---|
-| **handle** | the author, freely | term, or field | the spelling of something that has no name yet |
-| **name** | namegen | term, or field | the identifier |
+| | what it is | status |
+|---|---|---|
+| **draft** | a text whose words are not names | denotes a program; is not one |
+| **program** | canonical source: every word already is its derived name | what the language defines |
 
-A handle is the *absence* of a name: a placeholder that says "this definition,
-whatever its name turns out to be". Its whole contract is that it is a word of
-the right shape and that it is used consistently. It is erased before anything
-is hashed (§4.4), and three consequences follow:
+A draft's words have no contract at all beyond being words of a valid shape
+(`docs/01-words.md`): nothing compares them to anything, nothing records them,
+and `resolve` overwrites them (§4.4). Three consequences follow:
 
-- two sources that differ only in their handles are **the same program**, with
+- two drafts that differ only in their words denote **the same program**, with
   the same names, the same artifacts, and the same meaning;
-- spelling a handle is not naming anything, and there is nothing to agree or
-  disagree with — the checker does not compare a handle to a name, it replaces
-  it;
+- writing a word is not naming anything, and there is nothing to agree or
+  disagree with — the mapping runs draft → program and never back;
 - the only text that is a program in the strict sense is the **canonical**
-  source, in which every word already is its derived name.
+  source, in which every word already is the name it denotes.
 
-So the workflow is not "choose names and have them overwritten"; it is "write the
-program, and let the names appear".
+So the workflow is not "choose names and have them overwritten"; it is "write a
+draft, and let the names appear".
 
 ```
-author writes          kad = 0 .
-checker says           kad  ->  dapagop
-canonical source       dapagop = 0 .
+draft       kad = 0 .
+program     dapagop = 0 .
 ```
 
-`molfu check` reports, for every handle, the name it should have been, and exits
-non-zero unless the module is already canonical. `molfu resolve` prints the
-canonical module (§4.13).
+A draft is not a language feature either: the grammar does not define a second
+kind of identifier, and no rule says what a draft's words mean. It is the input
+the resolver happens to accept, and it is meaningful only because it is
+incomplete. That is what keeps the invariant exact: *every identifier a program
+has is derived*, and what a draft writes is not an identifier.
 
-**Why not drop handles entirely and make the author write the names?** Because a
-name depends on the module, so it cannot be known while the module is being
-written: a program would have to be written and then rewritten until it reached
-a fixed point, by hand. `resolve` is that fixed point computed, and `check` is
-the test that it has been reached. The alternative — an anonymous definition
-referenced by a structural anchor — would make the source unreadable and would
-make the checker's job the author's job.
+`molfu check` reports, for every word of a draft, the name it becomes, and exits
+non-zero unless the text is already a program. `molfu resolve` prints the
+program (§4.13). The repository keeps the two apart: `drafts/` holds the readable
+drafts, comments and all, and `examples/` holds the programs they denote.
+
+**Why not make the author write the names directly?** Because a name depends on
+the module, so it cannot be known while the module is being written: a program
+would have to be written and then rewritten until it reached a fixed point, by
+hand. `resolve` is that fixed point computed, and `check` is the test that it has
+been reached. The alternative — an anonymous definition referenced by a
+structural anchor — would make the source unreadable and would make the
+checker's job the author's job.
 
 ## 4.2 Why compute names
 
-- **Nothing to choose.** The only words an author types are handles, which are
-  not names; the identifiers themselves are given (§4.1).
+- **Nothing to choose.** The only words an author types belong to a draft, which
+  is not a program; the identifiers themselves are given (§4.1).
 - **ABI stability.** An unrelated edit does not rename anything, so downstream
   code and caches stay valid.
 - **Content addressing.** A definition's name is a commitment to its content.
@@ -71,9 +75,9 @@ make the checker's job the author's job.
 
 ```
 source
-  → parse                     (handles, comments, positions)
-  → resolve handles           (definition graph, local binders)
-  → normalize                 (erase handles, comments, positions,
+  → parse                     (a draft: words, comments, positions)
+  → resolve references        (definition graph, local binders)
+  → normalize                 (erase the draft's words, comments, positions,
                                declaration order; alpha-rename locals)
   → condense SCCs             (reachability closure)
   → topological order
@@ -86,7 +90,7 @@ source
 ```
 
 Each step is deterministic. No step consults a clock, a random source, a
-filesystem order, or the spelling of a handle.
+filesystem order, or the spelling of a word in the draft.
 
 ## 4.4 Normalization
 
@@ -94,7 +98,7 @@ Normalization makes two sources that differ only in irrelevant ways identical.
 
 Erased:
 
-- the spelling of every handle — top-level and local,
+- the spelling of every word of the draft — top-level and local,
 - comments,
 - source positions and file paths,
 - declaration order, interface field order, clause order,
@@ -110,7 +114,8 @@ Kept:
 
 Local binders are alpha-renamed to de Bruijn indices. Top-level references are
 resolved to definition nodes and then replaced by names. `#` in a codata
-literal is a fixed self-reference, not a handle; it is kept as-is and needs no
+literal is a fixed self-reference, not a word of the draft; it is kept as-is and
+needs no
 alpha-renaming.
 
 ## 4.5 The definition graph and SCCs
@@ -171,7 +176,7 @@ Markers, all serialization-only:
 | `@k` | local binder, de Bruijn index |
 | `%k` | a member of the same component, canonical position |
 | `#<name>` | another component, by name |
-| `?<handle>` | a name this module does not define |
+| `?<word>` | a name this module does not define |
 | `S` / `TS` | `#`, the object under definition |
 | `(: e T)` | an ascription |
 | `(-> d c)` | an arrow type |
@@ -251,8 +256,9 @@ is only ever used where that type is known. It is derived in §4.10.
 ## 4.9 Collisions, dedupe, and injectivity
 
 - **Dedupe.** Two components with the *same* serialization are the same
-  definition: they get one name and one manifest entry, and the entry lists
-  every handle that resolved to it.
+  definition: they get one name, and the words of the draft that resolved to it
+  are remembered as a diagnostic (`check` prints them; the manifest does not,
+  because a draft's words are not part of the program).
 - **Collision.** Two components with *different* serializations must not share a
   name. When the digest of a new component lands on a name already taken by a
   different serialization, the digest grows by one syllable and the name is
@@ -288,7 +294,7 @@ three properties that `(interface, type)` would not:
 
 Four rules follow, and all four are checked:
 
-> **F1** A field handle has one type in the module.
+> **F1** A field word has one type in the module.
 > **F2** An interface may not declare two fields of the same type — they would
 > be one label, and there would be no canonical order between them.
 > **F3** A field type may name only an interface. A type names a type, so an
@@ -326,15 +332,16 @@ sortax "sort" = …        -- the string is part of the definition's signature
 ```
 
 A tagged definition is exempt from irrelevance: changing its tag changes its
-name. Tags are the only way to influence a name. A tag is a string, not a
-handle: it is content, and it is visible in the source.
+name. Tags are the only way to influence a name. A tag is a string, not a word of a
+draft: it is content, it survives into the program, and it is visible in the
+source.
 
 ## 4.12 Stability properties
 
 | Property | Statement |
 |---|---|
 | **Determinism** | Same source → same names, always. |
-| **Irrelevance** | Comments, handles, positions, declaration order, field order, clause order, and file split never change a name. |
+| **Irrelevance** | Comments, the draft's words, positions, declaration order, field order, clause order, and file split never change a name. |
 | **Locality** | Changing a definition changes its SCC and its transitive callers only. |
 | **Injectivity** | Distinct serializations get distinct names; a collision grows the digest. |
 | **Shape safety** | Generated names are always well-shaped: term-shaped for definitions, field-shaped for fields. |
@@ -348,20 +355,21 @@ addressing means, and it is the price of never having to trust a stale name. The
 ## 4.13 The workflow: `check` and `resolve`
 
 ```
-molfu check program.molfu        # every handle, and the name it stands for
-molfu resolve program.molfu      # the canonical module (names in place of handles)
+molfu check draft.molfu          # every word, and the name it becomes
+molfu resolve draft.molfu        # the program (names in place of the draft's words)
 molfu names program.molfu        # the manifest / structural certificate
 molfu diff before.molfu after.molfu
 ```
 
-`molfu check` exits non-zero unless every handle already *is* the derived name,
-so it is usable as a build step: a source tree that passes is canonical.
+`molfu check` exits non-zero unless every word already *is* the name it derives
+to, so it is usable as a build step: a tree of canonical source passes, and a
+draft does not.
 `molfu resolve` is the same computation printing the fixed point; a module is
 canonical exactly when `resolve` is the identity on it, which is what `check`
 reports with no `*`.
 
 ```
-$ molfu check examples/stream.molfu
+$ molfu check drafts/stream.molfu
 names
   * surema  nepakup
   * kad     kapajur
@@ -369,19 +377,33 @@ names
 fields
   * kansa  cuvbo
   * resta  puvge
-0 of 5 handles are already names
+0 of 5 draft words are already names
 
-$ molfu resolve examples/stream.molfu
+$ molfu resolve drafts/stream.molfu
 nepakup { cuvbo: nili, puvge: nepakup } .
 kapajur : nepakup = { # cuvbo = 0 ; # puvge = # } .
 fapapon : nili = kapajur cuvbo .
+
+$ molfu check examples/stream.molfu     # the program that draft denotes
+names
+    nepakup  nepakup
+    kapajur  kapajur
+    fapapon  fapapon
+fields
+    cuvbo  cuvbo
+    puvge  puvge
+5 of 5 draft words are already names (canonical)
 ```
+
+`examples/` is the fixed point of `drafts/`: `resolve` maps one to the other, and
+`lake test` holds the two together, so the claim "names are derived, never
+written" is checked by the repository and not only by the prose.
 
 Bound variables are not part of the ABI: they are alpha-renamed before hashing,
 so `resolve` leaves them as written, which also makes it idempotent.
 
-`molfu diff` matches components by *name*, not by handle: renaming a handle is
-not a change. It prints `  name  (handles)` for a stable name, `- name` and
+`molfu diff` matches components by *name*, not by draft word: renaming a word is
+not a change. It prints `  name  (words)` for a stable name, `- name` and
 `+ name` for a name that disappeared or appeared, and exits non-zero when
 anything moved.
 
@@ -396,7 +418,6 @@ namegen emits `molfu.names.json`:
     "dapagop": {
       "kind": "data",
       "type": "⊥",
-      "handles": ["kad"],
       "recursive": false,
       "arity": 0,
       "branches": 0,
@@ -406,8 +427,8 @@ namegen emits `molfu.names.json`:
     }
   },
   "fields": {
-    "cuvbo": {"type": "nili", "handles": ["kansa"]},
-    "puvge": {"type": "surema", "handles": ["resta"]}
+    "cuvbo": {"type": "nili"},
+    "puvge": {"type": "surema"}
   }
 }
 ```
@@ -415,10 +436,10 @@ namegen emits `molfu.names.json`:
 A name cannot be inverted into a structure, so the manifest keeps the structure
 next to the name. It is the certificate of §4.2 of the proposal: `kind`,
 `recursive`, `arity`, `branches`, `calls` are the signature; `digest` is the
-commitment; `handles` records which spellings resolved here (metadata for
-`check`, never hashed); `fields` lists every derived field label with its type
-and the handles that resolved to it. The manifest is regenerated on every build and is never edited
-by hand.
+commitment; `fields` lists every derived field label with the type it is derived
+from. Nothing in the manifest mentions a draft: the words that were resolved
+here are diagnostics of `check`, and a program does not have them. The manifest
+is regenerated on every build and is never edited by hand.
 
 ## 4.15 Versioning
 
@@ -450,7 +471,7 @@ rest of the implementation.
 Implemented (`namegen = 3`):
 
 1. `collect` — one `Decl` per named item, in source order. Program items are not
-   named; duplicate handles are an error.
+   named; two declarations spelled with the same word are an error.
 2. Reference edges — `refsExpr` / `refsTy`, with parameters pushed onto the
    binder stack.
 3. `closure` and `sccIds` — the condensation, by reachability.
@@ -464,6 +485,9 @@ Implemented (`namegen = 3`):
    Interface components are named first, because a label needs an interface's
    machine name and an interface depends only on interfaces.
 9. `Resolve.run` — `check` and `resolve` (§4.13).
+10. `tests/TestRunner.lean` — `exampleTests` holds `drafts/` and `examples/`
+    together: resolving a draft must give the program beside it, and that
+    program must be canonical.
 
 Next is M4, type checking: nominal interfaces, observation typing, and the rule
 that codata is not unifiable (`docs/03-codata.md`). The name layer does not need
