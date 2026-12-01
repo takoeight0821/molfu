@@ -1,0 +1,91 @@
+# 00 — Overview
+
+## What molfu is
+
+molfu is a functional logic language. An expression does not evaluate to one
+value; it evaluates to zero, one, or many values, or it gets stuck. Evaluation
+is deterministic: choices are laid out in the syntax and explored in a fixed
+order, so the same program always produces the same sequence of results.
+
+The core is the Verse calculus. On top of it, molfu adds one thing the Verse
+calculus does not have: **codata as a first-class value**.
+
+## Goals
+
+- **G1. A small core.** Four ideas carry the semantics: `one`, `=`, choice, and
+  `fail`. Everything else — `if`, pattern matching, `let`, recursion — is
+  desugared into them. No special forms beyond the core.
+- **G2. Codata that behaves like data.** A codata value can be put in a tuple,
+  passed to a function, returned from a function, and stored in a codata field.
+  It is not a "syntax-only" object or a callback in disguise.
+- **G3. Identifiers computed, not chosen.** A binding's machine name is derived
+  from its content. Unrelated edits do not rename anything. Display names are
+  for humans and never leak into the computed name.
+- **G4. A grammar with no symbol table.** The word class of a token is
+  determined by its spelling, so the lexer never asks "is this a keyword?".
+
+## Non-goals
+
+- **N1. Lojban compatibility.** molfu is not Lojban. It borrows the *idea* that
+  spelling determines word class, plus a handful of particles. It does not
+  follow Lojban's phonology, grammar, or vocabulary.
+- **N2. Verse syntax compatibility.** molfu does not copy Verse's syntax. It
+  copies the calculus.
+- **N3. Effects in v0.** No mutable state, no I/O, no exceptions. The Verse
+  calculus leaves effects open; molfu v0 stays pure.
+- **N4. A type checker in v0.** Types are optional annotations. They are part
+  of the name hash, but v0 does not check them. See `docs/99-open-questions.md`.
+
+## Why this combination
+
+The Verse calculus already gives logical variables, equations, and choice in a
+deterministic core. Its weakness is that its only data structure is the tuple;
+everything else must be encoded. Codata — objects defined by how they are
+observed — is the natural dual, and it is the structure that programs actually
+want (streams, objects, resource handles).
+
+Codata is also the known hard spot. Earlier attempts in this workspace
+(`anma`, `ziku`) flatten copatterns into lambdas and leave "covaluces inside
+data structures" open. molfu makes the split explicit and makes it a typing
+rule:
+
+> **A codata value may not appear on either side of `=`.** Data is unifiable;
+> codata is not. Unifying a codata value is a type error, not a runtime failure.
+
+This is not a new principle. It is the Verse calculus's own `u-fail` rule —
+"a lambda is stuck, not failed" — generalized from lambdas to all codata. See
+`docs/03-codata.md`.
+
+## Relationship to Lojban
+
+molfu takes three things from Lojban:
+
+1. **Word class from spelling.** Three classes — particle, predicate, name —
+   are disjoint by their first and last letter. The lexer classifies a word
+   without any context.
+2. **Open syllables.** Generated names are consonant/vowel sequences. They are
+   pronounceable and sortable.
+3. **A particle vocabulary.** Short function words (`la`, `lo`, `ku`, `pa`,
+   `ro`, `no`, `du`, `da`) mark the syntax.
+
+molfu drops everything else: the apostrophe, the buffer vowel `y`, the 48
+permissible initial consonant pairs, the `la`/`lai`/`doi` prohibition on names,
+the mandatory pause, and Lojban's actual grammar. The rules are chosen so that
+the lexer is a two-character lookahead loop. See `docs/01-words.md`.
+
+## Relationship to the Verse calculus
+
+The core rules are taken from the paper. The deviations are:
+
+| Area | Verse calculus | molfu |
+|---|---|---|
+| Syntax | `∃x.`, `λx.`, `⟨v⟩`, `;` | particles and brackets |
+| Choice | juxtaposition | juxtaposition (same) |
+| Application | `f⟨x⟩` | `f(x)` |
+| Codata | absent | first-class, `docs/03-codata.md` |
+| Evaluation order | not formalized | v0: outermost, left to right |
+| Types | absent | optional annotations, unchecked in v0 |
+
+The confluence theorem in the paper excludes lambda unification and recursion.
+molfu's codata is inherently recursive, so **v0 makes no confluence claim**.
+This is a deliberate, recorded gap, not an oversight.
