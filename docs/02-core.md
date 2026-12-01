@@ -33,8 +33,8 @@ e ::= v                 value
     | all{e}            reify all values as a tuple
 ```
 
-`;` and choice are right-associative. `=` binds tighter than `;`; choice binds
-tighter than `;` (so a choice of sequences groups each sequence in parentheses).
+`;` and `=` are right-associative. Precedence, tightest first: application,
+choice, `=`, `;`. So a choice of sequences groups each sequence in parentheses.
 `λ` and `∃` scope as far to the right as possible.
 
 The paper writes both application and choice as juxtaposition. molfu brackets
@@ -109,19 +109,29 @@ if e1 then e2 else e3
 
 ## 2.7 Surface syntax
 
-### Particles
+### Operators
 
-| Particle | Meaning |
+molfu has **no reserved words**. The syntax is carried entirely by operators;
+every alphabetic word is an identifier. See `docs/01-words.md`.
+
+| Operator | Meaning |
 |---|---|
-| `la` | definition head |
-| `lo … ku` | abstraction (lambda) |
-| `pa(…)` | `one{…}` |
-| `ro(…)` | `all{…}` |
-| `no` | `fail` |
-| `du(e1, e2)` | equation `e1 = e2` |
-| `da(<name>, e)` | `∃<name>. e` |
-| `ka` | codata interface declaration |
-| `:` | type annotation |
+| `<name> <param>* = <expr>` | definition (item) |
+| `<name> <param>* : <type> = <expr>` | definition with a type |
+| `<name> { <field>: <type>, … }` | interface declaration (item) |
+| `<name> : <type>` | type annotation |
+| `\<name>, <name> -> <expr>` | lambda |
+| `?<name> -> <expr>` | existential |
+| `!{<expr>}` | `one{…}` |
+| `*{<expr>}` | `all{…}` |
+| `~` | `fail` |
+| `<expr1> = <expr2>` | equation |
+| `<expr1> ; <expr2>` | sequence |
+| `<expr1> <expr2>` | choice (juxtaposition) |
+| `<expr>(<expr1>, <expr2>)` | curried application |
+| `(<expr1>, <expr2>, …)` | tuple |
+| `(<expr>)` | grouping |
+| `"<string>"` | tag (in a definition head) |
 
 ### Expressions
 
@@ -133,26 +143,28 @@ if e1 then e2 else e3
 | `(<expr1>, <expr2>, …)` | tuple |
 | `<expr1> <expr2>` | choice (space-separated) |
 | `<expr1>; <expr2>` | sequence |
-| `du(<expr1>, <expr2>)` | equation |
-| `da(<name>, <expr>)` | existential |
-| `pa(<expr>)` | `one{…}` |
-| `ro(<expr>)` | `all{…}` |
-| `no` | `fail` |
-| `lo <name>, <name> ku <expr>` | `λx. λy. e` |
+| `<expr1> = <expr2>` | equation |
+| `?<name> -> <expr>` | existential |
+| `!{<expr>}` | `one{…}` |
+| `*{<expr>}` | `all{…}` |
+| `~` | `fail` |
+| `\<name>, <name> -> <expr>` | `λx. λy. e` |
 | `<name>(<expr1>, <expr2>)` | curried application |
 
-Precedence, tightest first: application, choice, `;`. `,` separates arguments;
-`;` and choice are right-associative.
+Precedence, tightest first: application, choice, `=`, `;`. `,` separates
+arguments; `=` and `;` are right-associative.
 
 ### Definitions
 
 ```
-la <name> <param>* = <expr>
-la <name> <param>* : <type> = <expr>
+<name> <param>* = <expr>
+<name> <param>* : <type> = <expr>
+<name> <param>* : <type> "<tag>" = <expr>
 ```
 
 A definition binds a name to a lambda over its parameters. The type annotation
-is optional and is not checked in v0; it is part of the name hash.
+and the tag are optional; the type is not checked in v0. Both are part of the
+name hash.
 
 ### Programs
 
@@ -161,18 +173,18 @@ expression must have no free variables, matching the calculus's `Programs ::=
 one{e}` rule.
 
 ```
-la sortax ban = …
-la patkon ban kot = …
+sortax ban = …
+patkon ban kot = …
 
-pa(da(ban, sortax(ban)))
+!{?ban -> sortax(ban)}
 ```
 
-`pa(…)` at the top level is the program's entry. The result is the first value
+`!{…}` at the top level is the program's entry. The result is the first value
 of the expression, or failure.
 
 ## 2.8 Prelude
 
-The prelude is deliberately small. Its words are predicate words with fixed
+The prelude is deliberately small. Its words are predicate-shaped with fixed
 places.
 
 | Predicate | Places | Meaning |
@@ -185,16 +197,17 @@ places.
 
 Tuples are indexed by applying them to an integer: `(10, 27, 32)(1)` is `27`.
 Out-of-range or non-integer indices fail. The prelude is open: predicates are
-added by spec revision, not by user code. User code only ever defines **names**.
-Codata fields such as `kansa` and `resta` are not prelude predicates; they come
-from interface declarations (`docs/03-codata.md`).
+added by spec revision, not by user code. User code binds identifiers; nothing
+is reserved, so a user binding may shadow a prelude word. Codata fields such as
+`kansa` and `resta` are not prelude predicates; they come from interface
+declarations (`docs/03-codata.md`).
 
 ## 2.9 Worked example
 
 `append` over tuples, written without pattern-matching sugar:
 
 ```
-la panen ban kot = (du(ban, ()) ; kot)  (du(ban, (vun, tam)) ; (vun, panen(tam, kot)))
+panen ban kot = (ban = () ; kot)  (ban = (vun, tam) ; (vun, panen(tam, kot)))
 ```
 
 Read as: "if `ban` is the empty tuple, yield `kot`; otherwise, if `ban` is a
@@ -207,9 +220,10 @@ be one sequence whose second step is a choice.
 
 ## 2.10 What is not in the core
 
-- No `let`. Write `da(<name>, du(<name>, <expr>); <body>)`.
-- No `if`. Write `pa((du(<name>, 1) ; <then>) (du(<name>, 0) ; <else>))`, or the
+- No `let`. Write `?<name> -> <name> = <expr> ; <body>`.
+- No `if`. Write `!{ (<name> = 1 ; <then>) (<name> = 0 ; <else>) }`, or the
   thunk form of §2.6.
 - No `case`. Write a choice of equations.
 - No `data` declarations. Tuples are the only data constructor.
-- No named types in v0. Types are annotations only.
+- No named data types in v0. Interfaces are the only named types
+  (`docs/03-codata.md`); everything else is an annotation.

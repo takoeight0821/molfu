@@ -15,7 +15,7 @@ how they are eliminated.
 The rule that makes the split load-bearing:
 
 > **Unification never compares two codata values.** It may bind a codata value
-> to a variable. `du(codata, codata)` is a type error.
+> to a variable. `(codata) = (codata)` is a type error.
 
 This is the Verse calculus's own `u-fail` rule — "a lambda is stuck, not
 failed" — generalized from lambdas to all codata. It is not a new principle; it
@@ -27,7 +27,7 @@ A codata type is declared as an interface: a set of named fields, each with a
 type.
 
 ```
-ka surema (kansa: nilji, resta: surema)
+surema { kansa: nilji, resta: surema }
 ```
 
 Reads: "the interface `surema` has field `kansa` of type `nilji` and field
@@ -48,7 +48,7 @@ An object is a codata value. It is defined by a set of copattern clauses: one
 per field, giving the field's value.
 
 ```
-la kad : surema = du(kansa(kad), 0); du(resta(kad), kad)
+kad : surema = kansa(kad) = 0 ; resta(kad) = kad
 ```
 
 Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
@@ -61,12 +61,12 @@ Reads: "`kad` is a `surema` whose `kansa` is 0 and whose `resta` is `kad`."
 - The object's name is a **name** word, like any other user binding. It gets a
   mechanical name in the ABI.
 
-A clause is written with `du`, but it is **definitional, not unification**. The
+A clause is written with `=`, but it is **definitional, not unification**. The
 left side names a field of the object being defined; the right side is that
 field's value. The type checker tells the two apart: if the left side is an
-observation of a codata-typed name under definition, the `du` is a clause;
+observation of a codata-typed name under definition, the `=` is a clause;
 otherwise it is a runtime equation. §3.1's rule still holds — a codata value
-never appears on either side of a *runtime* `du`.
+never appears on either side of a *runtime* `=`.
 
 The object is recursive: `resta(kad)` is `kad` itself. This is how streams and
 infinite structures are written.
@@ -91,7 +91,7 @@ Observation is **lazy**: nothing is computed until a field is observed. Defining
 A field's value may be a choice:
 
 ```
-la kad : surema = du(kansa(kad), 1 2); du(resta(kad), kad)
+kad : surema = kansa(kad) = 1 2 ; resta(kad) = kad
 ```
 
 The field `kansa` has two candidate values. Observing it must produce one value,
@@ -117,10 +117,10 @@ search tree. The commit rule keeps an object a single value.
 A codata value is a value. It can be:
 
 - **stored in a tuple**: `(kad, 1)` is a tuple whose first element is an object.
-- **passed to a function**: `la xanpan ban = panen(kad, ban)`.
-- **returned from a function**: `la makad ban = (kad, ban)`.
-- **stored in a codata field**: `ka vara (nervo: surema)` and
-  `la vad : vara = du(nervo(vad), kad)`.
+- **passed to a function**: `xanpan ban = panen(kad, ban)`.
+- **returned from a function**: `makad ban = (kad, ban)`.
+- **stored in a codata field**: `vara { nervo: surema }` and
+  `vad : vara = nervo(vad) = kad`.
 
 This is the point of the design. Earlier attempts in this workspace flatten
 copatterns into lambdas, which loses the object's identity and makes
@@ -134,8 +134,8 @@ is not itself unifiable *as a whole*. But it can still be pattern-matched,
 provided the codata components are bound to variables:
 
 ```
-du(ban, (vun, tam))        -- vun binds to the object; no comparison happens
-du((kad, 1), (kad, 1))     -- type error: compares two objects
+ban = (vun, tam)        -- vun binds to the object; no comparison happens
+(kad, 1) = (kad, 1)     -- type error: compares two objects
 ```
 
 So a list of streams works: the list's spine is data and is matched
@@ -176,28 +176,28 @@ observation diverges will diverge.
 ## 3.9 Worked example
 
 ```
-ka surema (kansa: nilji, resta: surema)
+surema { kansa: nilji, resta: surema }
 
-la nat : surema = du(kansa(nat), 0); du(resta(nat), nat)
+nat : surema = kansa(nat) = 0 ; resta(nat) = nat
 
-la natsun ban : surema = du(kansa(natsun(ban)), ban); du(resta(natsun(ban)), natsun(sumji(ban, 1)))
+natsun ban : surema = kansa(natsun(ban)) = ban ; resta(natsun(ban)) = natsun(sumji(ban, 1))
 
-pa(kansa(natsun(0)))            -- 0
-pa(kansa(resta(natsun(0))))     -- 1
-pa(kansa(resta(resta(natsun(0)))))  -- 2
+!{kansa(natsun(0))}            -- 0
+!{kansa(resta(natsun(0)))}     -- 1
+!{kansa(resta(resta(natsun(0))))}  -- 2
 ```
 
 `natsun` is a function returning an object. Each application creates a new
 object; each object's tail is another object. Nothing is computed until a
-`kansa` is observed. The three `pa(…)` expressions observe the same definition
+`kansa` is observed. The three `!{…}` expressions observe the same definition
 at three depths.
 
 A tuple of objects:
 
 ```
-la paron ban = (natsun(ban), natsun(ban))
+paron ban = (natsun(ban), natsun(ban))
 
-pa(kansa(paron(0)(0)))     -- 0, from the first element
+!{kansa(paron(0)(0))}     -- 0, from the first element
 ```
 
 The tuple is data; its elements are codata. The tuple is pattern-matched; the

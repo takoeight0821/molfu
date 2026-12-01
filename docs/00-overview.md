@@ -21,13 +21,14 @@ calculus does not have: **codata as a first-class value**.
 - **G3. Identifiers computed, not chosen.** A binding's machine name is derived
   from its content. Unrelated edits do not rename anything. Display names are
   for humans and never leak into the computed name.
-- **G4. A grammar with no symbol table.** The word class of a token is
-  determined by its spelling, so the lexer never asks "is this a keyword?".
+- **G4. No reserved words.** The syntax is carried entirely by operators. Every
+  alphabetic word is an identifier, so the lexer never asks "is this a
+  keyword?" and no identifier needs quoting or escaping.
 
 ## Non-goals
 
 - **N1. Lojban compatibility.** molfu is not Lojban. It borrows the *idea* that
-  spelling determines word class, plus a handful of particles. It does not
+  spelling determines word shape. It does not
   follow Lojban's phonology, grammar, or vocabulary.
 - **N2. Verse syntax compatibility.** molfu does not copy Verse's syntax. It
   copies the calculus.
@@ -45,7 +46,7 @@ observed — is the natural dual, and it is the structure that programs actually
 want (streams, objects, resource handles).
 
 Codata is also the known hard spot. Earlier attempts in this workspace
-(`anma`, `ziku`) flatten copatterns into lambdas and leave "covaluces inside
+(`anma`, `ziku`) flatten copatterns into lambdas and leave "covalues inside
 data structures" open. molfu makes the split explicit and makes it a typing
 rule:
 
@@ -58,20 +59,18 @@ This is not a new principle. It is the Verse calculus's own `u-fail` rule —
 
 ## Relationship to Lojban
 
-molfu takes three things from Lojban:
+molfu takes two things from Lojban:
 
-1. **Word class from spelling.** Three classes — particle, predicate, name —
-   are disjoint by their first and last letter. The lexer classifies a word
-   without any context.
+1. **Word shape from spelling.** Two shapes — predicate (vowel-final) and name
+   (consonant-final) — are disjoint by their first and last letter. The shape is
+   a readability and naming convention, not a grammar category.
 2. **Open syllables.** Generated names are consonant/vowel sequences. They are
    pronounceable and sortable.
-3. **A particle vocabulary.** Short function words (`la`, `lo`, `ku`, `pa`,
-   `ro`, `no`, `du`, `da`) mark the syntax.
 
-molfu drops everything else: the apostrophe, the buffer vowel `y`, the 48
-permissible initial consonant pairs, the `la`/`lai`/`doi` prohibition on names,
-the mandatory pause, and Lojban's actual grammar. The rules are chosen so that
-the lexer is a two-character lookahead loop. See `docs/01-words.md`.
+molfu drops the rest: the apostrophe, the buffer vowel `y`, the 48 permissible
+initial consonant pairs, the `la`/`lai`/`doi` prohibition on names, the
+mandatory pause, Lojban's cmavo (particle words), and Lojban's actual grammar.
+Instead of cmavo, the syntax is carried by operators. See `docs/01-words.md`.
 
 ## Relationship to the Verse calculus
 
@@ -79,7 +78,7 @@ The core rules are taken from the paper. The deviations are:
 
 | Area | Verse calculus | molfu |
 |---|---|---|
-| Syntax | `∃x.`, `λx.`, `⟨v⟩`, `;` | particles and brackets |
+| Syntax | `∃x.`, `λx.`, `⟨v⟩`, `;` | operators and brackets |
 | Choice | juxtaposition | juxtaposition (same) |
 | Application | `f⟨x⟩` | `f(x)` |
 | Codata | absent | first-class, `docs/03-codata.md` |

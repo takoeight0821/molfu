@@ -32,7 +32,7 @@ check them. The Verse calculus is untyped.
 - *Current position*: annotations are documentation and name input only.
 - *What would resolve it*: a type checker in M3. The open design question is
   whether codata types are structural (a field set) or nominal (an interface
-  name). v0's `ka` is nominal.
+  name). v0's interfaces are nominal.
 
 ## Q4. Observation as a type effect
 

@@ -1,10 +1,11 @@
 # molfu
 
 molfu is a programming language built on the Verse calculus: a small core with
-logical variables, equations, and choice, plus first-class codata. Its surface
-syntax borrows Lojban's *idea* — the word class of a token is determined by its
-spelling — but not Lojban's rules. The rules here are our own, chosen for
-convenience.
+logical variables, equations, and choice, plus first-class codata. It has **no
+reserved words**: the syntax is carried entirely by operators, and every
+alphabetic word is an identifier. Identifiers borrow Lojban's *idea* — the shape
+of a word is determined by its spelling — but not Lojban's rules. The rules
+here are our own, chosen for convenience.
 
 Status: **specification draft (v0)**. There is no implementation yet. The
 documents in `docs/` are the normative spec and everything is subject to change.
@@ -27,7 +28,7 @@ documents in `docs/` are the normative spec and everything is subject to change.
 | Document | Contents |
 |---|---|
 | `docs/00-overview.md` | goals, non-goals, relationship to Lojban and Verse |
-| `docs/01-words.md` | phonology, word classes, lexing, bit budget |
+| `docs/01-words.md` | alphabet, word shapes, lexing, bit budget |
 | `docs/02-core.md` | the Verse core and its molfu syntax |
 | `docs/03-codata.md` | data vs codata, copatterns, observation |
 | `docs/04-names.md` | the name ABI (namegen v1) |
@@ -46,9 +47,9 @@ a type checker.
 
 ## Naming
 
-`molfu` is a coined predicate word (consonant-initial, vowel-final, one internal
-consonant pair). It is a valid word in the language it names. Its assigned place
-structure is:
+`molfu` is a coined predicate-shaped word (consonant-initial, vowel-final, one
+internal consonant pair). It is a valid word in the language it names. Its
+assigned place structure is:
 
 > **molfu**: x1 is a well-formed molfu program; x2 is the value it yields.
 

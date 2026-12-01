@@ -10,7 +10,7 @@ molfu has two naming layers, and they are deliberately separate.
 | **machine name** | namegen | name word | ABI, linking, caching |
 
 - The source uses display names. They are name words, so they are in the same
-  class as machine names and the substitution is class-preserving.
+  shape as machine names and the substitution is shape-preserving.
 - The ABI uses machine names. The compiler replaces every display name with the
   computed name of its definition.
 - **Display names never enter the machine name.** They are metadata. Renaming a
@@ -145,17 +145,12 @@ The result is a name word of 6 open syllables plus a final consonant: about
 42.5 bits. Generated names never use an internal consonant pair, so the lexer
 treats them as plain name words.
 
-### Why no collision with keywords
+### Why there is nothing to collide with
 
-Word classes are disjoint by spelling:
-
-- particles are vowel-initial or exactly `CV`,
-- predicates are consonant-initial and vowel-final,
-- names are consonant-initial and consonant-final.
-
-A generated name is consonant-initial and consonant-final, so it can never be a
-particle or a predicate. The lexical rules, not a reserved-word list, guarantee
-this.
+molfu has no reserved words; the syntax is operators. A generated name is a
+name word — consonant-initial and consonant-final — so it is a well-formed
+identifier like any other. It cannot collide with syntax because syntax is not
+made of words. The lexical rules, not a reserved-word list, guarantee this.
 
 ## 4.9 Dedupe and collisions
 
@@ -178,7 +173,7 @@ A tag pins a name by mixing a string into the feature vector. It is the escape
 hatch for truncation collisions and for deliberate stability.
 
 ```
-la sortax ban "sort" = …
+sortax ban "sort" = …
 ```
 
 The string `"sort"` is part of the definition's feature vector. A tagged
@@ -194,7 +189,7 @@ source.
 | **Irrelevance** | Comments, display names, positions, declaration order, and file split never change a name. |
 | **Locality** | Changing a definition changes its SCC and its transitive callers only. |
 | **Injectivity** | Distinct SCCs get distinct names; truncation collisions are errors. |
-| **Class safety** | Generated names are always valid name words and never collide with particles or predicates. |
+| **Class safety** | Generated names are always valid name words. Since nothing is reserved, they cannot collide with syntax. |
 
 ## 4.12 The manifest
 
