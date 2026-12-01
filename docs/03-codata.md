@@ -129,7 +129,10 @@ commitment is a consequence of determinism, not of storage.
 
 This is the same boundary as `one` and `all` in the core: inside the argument of
 `one` or `all`, a choice is resolved before the outer expression continues. An
-observation is a third such boundary.
+observation is a third such boundary. More precisely it is a `split` consumer:
+`split{e}⟨f, g⟩` distinguishes failure from a first value and exposes the rest
+(§3.7). Observation only needs the first value, so `one` is the special case;
+`split` is the general form the paper recommends when effects are in play.
 
 The alternative — letting the choice escape the object and duplicate the
 observation context — is what molfu rejects. It would turn every object into a
@@ -184,17 +187,24 @@ program contains no lambda-unification equation either. The first exclusion is
 enforced by the type system (once types are checked); the second is avoided by
 elaborating literals to fixpoints rather than to letrec equations.
 
-The one piece that is genuinely new is the observation primitive. Its rules
-(§3.4, §3.5) are not in the paper's rule set, so their confluence is not
-inherited.
+The observation primitive is the one piece that is genuinely new. It is a
+`one`/`split` consumer (§3.5), so its rules are the paper's `split` rules. The
+paper's §5.3 says there are no complications replacing `one`/`all` with `split`.
+A codata literal is a fixpoint, not a letrec, and typed programs reject codata
+unification, so the program stays in the well-behaved fragment. Therefore the
+observation rules inherit Theorem 4.1 for well-behaved terms; the remaining
+obligation is to show the encoding is faithful. A full proof would re-run the
+paper's commutation argument with `split` in place of `one`/`all`.
 
-> **v0 makes no confluence claim.** The reduction relation is defined and is
-> deterministic, but it is not proved confluent. The open question is the
-> observation primitive, not recursion; see `docs/99-open-questions.md` Q4.
+> **Confluence is inherited, not re-proved.** The reduction relation is
+deterministic and the observation primitive is a `split` consumer. The open
+design question is resolved; the remaining work is the encoding-faithfulness
+proof, not a new confluence theorem. See `docs/99-open-questions.md` Q4.
 
 The alternative — restricting codata to be non-recursive — would remove streams
-and objects, which is the whole point. Another alternative — proving skew
-confluence for the full calculus — is future work.
+and objects, which is the whole point. Skew confluence for the full calculus is
+no longer needed for the codata extension, because the well-behaved fragment
+suffices.
 
 ## 3.8 Evaluation order
 

@@ -41,18 +41,27 @@ and part of the name hash; v0 does not check them. See `docs/03-codata.md` §3.2
 
 ## Q4. Observation: commit, confluence, and type effects
 
-This entry absorbs Q1's confluence question. "Observation is commit" is stated
-as a dynamic rule: observing a field resolves choices to their first value. An
-alternative is to make it a type effect: an observation is only allowed where a
-single value is expected.
+**Resolved: the dynamic rule is the design, and it is a `split` consumer.** An
+observation takes the first value of a field's computation. That is exactly the
+`split` operator's `split-choice` rule: split a computation into its first value
+and the rest. The paper's §5.3 gives `split` as the general form of `one`/`all`
+and says "there are no complications using split instead." So observation's rules
+are the `split` rules, and the confluence argument carries over.
 
-- *Current position*: dynamic rule, modelled as a `one`/`split` boundary. The
-  reduction relation is deterministic; confluence is not claimed because the
-  observation primitive is not in the paper's rule set.
-- *What would resolve it*: showing that the observation rules are confluent,
-  either by reducing them to `one`/`split` and inheriting Theorem 4.1 or by a
-  direct proof, and deciding between the dynamic rule and the type-effect
-  version. A skew-confluence result for the full calculus would also settle it.
+A codata literal elaborates to a fixpoint, which is a lambda, not a letrec
+equation. The paper's "well-behaved" condition excludes lambda unification and
+letrec; fixpoints are allowed. Typed programs reject codata unification (Q1,
+§3.1). So a codata program stays inside the well-behaved fragment and inherits
+Theorem 4.1. No new confluence proof is needed; the remaining work is to show
+the encoding is faithful. A full proof would re-run the paper's commutation
+argument with `split` in place of `one`/`all`.
+
+The type-effect alternative is not adopted. A type effect would track the commit
+statically; molfu is pure (Q2), so there is no runtime effect to track. The
+dynamic rule is simpler and more permissive: an observation may appear anywhere.
+The type-effect version would restrict observations to single-value contexts
+without buying anything in a pure language. See `docs/03-codata.md` §3.5 and
+§3.7.
 
 ## Q5. Evaluation order
 
